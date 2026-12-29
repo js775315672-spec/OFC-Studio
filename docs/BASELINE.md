@@ -181,3 +181,7 @@ Run 52593535675 succeeded with verified model cache hit, exact final answer 3411
 
 ## New browser arithmetic task and upstream CLI
 Run 52593722021 succeeded: exact final answer 5525 for sum of squares 1..25, one step 84.27s, 1959 input and 124 output tokens. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52593722021/artifacts/18176741089. Run 52594544855 succeeded: upstream smolagent CLI final answer 34113, engine/model/package cache restored. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52594544855/artifacts/18174189337. Small arithmetic-only tests, no broad generalization or security claim; Windows combined agent pending.
+
+
+## Browser text transformation negative result
+Run 52594036923 failed: model server and Gradio started, but exact final answer apple,banana,pear,plum was not visible within 300 seconds. Failure mechanism unknown; do not classify as semantic error without agent logs. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52594036923/artifacts/18173769981. Commit 2e45fbe85fa4f29399790370b27ca0134d57bbc5 adds failure diagnostics without relaxing acceptance criteria.
