@@ -46,3 +46,7 @@ Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52557202623 succ
 
 ## Generalization smoke: negative result
 Run 52557971975: 0/3 exact final answers. Build, weight hash, dependencies and artifact upload succeeded; test assertion failed. Observed input corruption, invalid code delimiters, incorrect vowel set, and failure to finalize. Prior single multiplication success does not generalize. Artifact: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52557971975/artifacts/18158904288 (SHA256 4831d6a225ec90b438f126f2099e2ec792be87d431783e9c56041139e84d1f9e). Paired pilot and GSM8K still pending. Do not claim intelligence gain.
+
+
+## GSM8K infrastructure failure and recovery
+Run 52558643703 failed before scoring: Transformers 5.27.1 lacks AutoModelForVision2Seq required by lm_eval 0.4.8. Server health succeeded. Score is unavailable, not zero. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52558643703/artifacts/18161200867 (SHA256 e312e0e867464f0d7fba820334ef4aacd64e8b80bc1bb24784916ee796422ff0). Recovery commit 7e7f09288917e3066def715d844f5a0841e3d4cb pins Python 3.11, CPU torch 2.6.0, transformers 4.51.3, datasets 3.5.0, peft 0.15.2 and accelerate 1.6.0. Recovery run 52559604388 pending. Model expansion runs 52559475605 (1.7B), 52559787240 (4B) use mutable main weight URLs and record downloaded hashes; these are not preverified hashes. Paired run 52558995448 is exploratory: direct output not automatically scored and total token budgets not matched. No intelligence improvement established.
