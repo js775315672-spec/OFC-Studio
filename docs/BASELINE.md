@@ -94,3 +94,7 @@ Web UI run 52563512655 passed gzip-decoded HTML and local inference; answer 4, 4
 
 ## 4B CodeAgent failure
 Run 52560940796 completed failure (exit 124). Build, model integrity and installation passed. Observed input-list corruption, malformed code tags, step 2 duration 290.59 seconds, timeout before complete suite scoring. Do not assign 0/3 or infer size-only effects. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52560940796/artifacts/18161178841 . Prefer testing a non-thinking instruction model and native tool calling independently before promoting an agent configuration.
+
+
+## 1.7B baseline and native tool pilot
+GSM8K run 52562978111: Qwen3-1.7B Q8_0, 20 zero-shot items, flexible 3/20 (0.15, stderr 0.0819), strict 0/20, mean API 37.59 s/item. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52562978111/artifacts/18164510645 . Compared with 0.6B Q4_K_M 2/20 and 8.72 s/item, quantization and runner differences confound size-only attribution. Native ToolCallingAgent run 52565600462: 0/3, actual python_interpreter and final_answer calls observed, indentation errors and incorrect final answers. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52565600462/artifacts/18163293947 . Do not promote either as validated general-purpose agent. 4B and Instruct evaluations pending.
