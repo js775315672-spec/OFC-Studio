@@ -1,0 +1,43 @@
+name: 4B Instruct CPU throughput benchmark
+on:
+  push:
+    paths:
+      - '.github/workflows/instruct-cpu-bench.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Build upstream llama.cpp
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-bench
+      - name: Download Unsloth quantized Qwen weights
+        run: |
+          set -euo pipefail
+          repo=unsloth/Qwen3-4B-Instruct-2507-GGUF
+          filename=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
+          revision=$(jq -er '.sha | select(test("^[0-9a-f]{40}$"))' model-metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - name: Benchmark official CPU engine
+        run: |
+          set -euo pipefail
+          timeout 1800s upstream/build/bin/llama-bench -m model.gguf -ngl 0 -t 1,2,4 -p 128,512 -n 64,128 -r 3 -o json | tee benchmark.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: instruct-cpu-bench
+          path: |
+            benchmark.json
+            model.sha256
+            model-metadata.json
