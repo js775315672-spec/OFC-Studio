@@ -169,3 +169,7 @@ Run 52591979831 succeeded. Chromium submitted a natural language multiplication 
 
 ## Model cache integration and repeat browser task
 Run 52592187277 succeeded, final answer 34113, one step 115.15s, 1955 input and 47 output tokens. Model cache saved under qwen3-4b-instruct-2507-q4km-ui-v1. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52592187277/artifacts/18175381181. Cache restore and download avoidance remain untested. Same task repeated, not generalization. Official smolagents v1.20.0 remote_executors.py review found host pickle.loads in Docker and WASM result handling; neither approved for untrusted code pending security validation.
+
+
+## Verified model cache restore and exact final answer
+Run 52593154035 succeeded. Runtime log explicitly reported MODEL_CACHE_HIT: verified weights reused; SHA256 gate passed. Exact browser final answer 34113 passed, 95.19s, 1955 input and 47 output tokens. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52593154035/artifacts/18175956978. No causal inference about generation latency from cache. Package cache and new heldout task remain pending.
