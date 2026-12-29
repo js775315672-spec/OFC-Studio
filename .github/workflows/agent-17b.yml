@@ -19,7 +19,9 @@ jobs:
           cmake --build upstream/build --config Release -j 2 --target llama-server
       - name: Download official Qwen weights
         run: |
-          curl --fail --location --retry 3 -o model.gguf https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf          sha256sum model.gguf | tee model.sha256
+          curl --fail --location --retry 3 -o model.gguf https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf
+          test "$(head -c 4 model.gguf)" = GGUF
+          sha256sum model.gguf | tee model.sha256
       - name: Install official agent package
         run: |
           python -m venv .venv
