@@ -161,3 +161,7 @@ Run 52590954434 succeeded: llama.cpp local health, smolagents 1.20.0 GradioUI st
 
 ## Expanded IFEval and cached UI startup
 Run 52588768251 succeeded on 30 prompts: instruction strict 0.9333, loose 0.9111; prompt strict 0.9000, loose 0.8667. Strict exceeds loose in this observed run; preserve raw results without assuming monotonicity. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52588768251/artifacts/18173194233. Run 52591148800 succeeded on Ubuntu 24.04 with pinned engine verification, local UI startup and cache save (key llama-server-b5092-ubuntu24-x64-native-off-curl-off-v1). Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52591148800/artifacts/18174880868. Cache-hit speedup not yet measured; browser task test pending. Expanded IFEval remains a small subset, not an OFC improvement measurement.
+
+
+## Browser-to-agent end-to-end execution
+Run 52591979831 succeeded. Chromium submitted a natural language multiplication task to official GradioUI, CodeAgent generated and executed `result = 137 * 249; final_answer(result)`, and browser plus agent logs showed final answer 34113. One step, 101.91 s, 1955 input tokens, 47 output tokens. Engine cache hit. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52591979831/artifacts/18173588454 (SHA256 8b6d050591463684b62f89007b0bece0ec6b8c90532a0e420cd21431d2c176b7). One task only; Windows/Galaxy agent UI, isolation, offline operation and latency optimization remain unverified.
