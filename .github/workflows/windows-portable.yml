@@ -53,7 +53,7 @@ jobs:
           @('@echo off','cd /d "%~dp0"','llama-server.exe -m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080','pause') | Set-Content (Join-Path $exe.DirectoryName 'START_OFC.cmd') -Encoding ascii
           @('Experimental local chat preview. Run START_OFC.cmd then open http://127.0.0.1:8080. Stop with Ctrl+C. AVX2 CPU required. Not an integrated agent. Do not expose to internet. Upstream llama.cpp b5092 and Qwen3-0.6B Q4_K_M.') | Set-Content (Join-Path $exe.DirectoryName 'OFC-README.txt')
           Invoke-WebRequest 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b5092/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-llama.cpp.txt')
-          Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-Qwen.txt')
+          Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-0.6B/resolve/main/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-Qwen.txt')
           Compress-Archive -Path engine\* -DestinationPath OFC-Windows-Preview.zip
           Get-FileHash OFC-Windows-Preview.zip -Algorithm SHA256 | Format-List | Out-File package-hash.txt
       - name: Verify extracted portable package
