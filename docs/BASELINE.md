@@ -102,3 +102,19 @@ GSM8K run 52562978111: Qwen3-1.7B Q8_0, 20 zero-shot items, flexible 3/20 (0.15,
 
 ## 4B Instruct CodeAgent
 Run 52565377864: Unsloth Qwen3-4B-Instruct-2507 Q4_K_M, 2/3 correct; workflow failed all-pass assertion. Vowel task executed valid Python and returned 4 (99.15 s, 100 output tokens); distinct-count task failed final output. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52565377864/artifacts/18161684954 (SHA256 4d3b0453b4f040d63c2586e86b06bf34d4846b821f9fcf19f27331dc88ca25dd). Candidate only; tiny sample, latency high, not a validated general-purpose agent.
+
+
+## 4B Instruct native tool pilot
+Run 52566816633: 2/3 correct; all-pass assertion failed. Same aggregate score as CodeAgent, not evidence of superiority. Raw evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52566816633/artifacts/18165020404
+2026-12-29T16:47:38.9863744Z [Step 1: Duration 66.33 seconds| Input tokens: 1,346 | Output tokens: 36]
+2026-12-29T16:47:51.9865329Z [Step 2: Duration 13.00 seconds| Input tokens: 2,843 | Output tokens: 72]
+2026-12-29T16:47:51.9866022Z CASE: Use Python to compute the sum of integers from 1 through 73 inclusive. Return only the integer. RESULT: '2701' PASS: True
+2026-12-29T16:48:01.3192246Z [Step 1: Duration 9.33 seconds| Input tokens: 1,357 | Output tokens: 50]
+2026-12-29T16:48:15.5156855Z [Step 2: Duration 14.20 seconds| Input tokens: 2,838 | Output tokens: 100]
+2026-12-29T16:48:29.0726318Z [Step 3: Duration 13.56 seconds| Input tokens: 4,483 | Output tokens: 133]
+2026-12-29T16:48:29.0726886Z CASE: Use Python to count distinct values in [4, 9, 4, 2, 9, 7, 2]. Return only the integer. RESULT: '5' PASS: False
+2026-12-29T16:48:38.3671363Z [Step 1: Duration 9.29 seconds| Input tokens: 1,345 | Output tokens: 54]
+2026-12-29T16:48:52.2635902Z [Step 2: Duration 13.90 seconds| Input tokens: 2,867 | Output tokens: 87]
+2026-12-29T16:48:52.2636722Z CASE: Use Python to find the number of vowels in the lowercase string 'independent'. Return only the integer. RESULT: '4' PASS: True
+2026-12-29T16:48:52.2637741Z TOTAL: 2 / 3
+2026-12-29T16:48:53.3583572Z SHA256 digest of uploaded artifact zip is 0423b2876a68946ee43f0d848ee5b36ce3feac44ae04ab554a582bf99abd165d
