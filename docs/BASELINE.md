@@ -90,3 +90,7 @@ IFEval run 52562245138 failed before scoring because datasets 3.5.0 cannot deser
 
 ## Confirmed recovery results
 Web UI run 52563512655 passed gzip-decoded HTML and local inference; answer 4, 489 generated tokens, 33.30 tokens/s. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52563512655/artifacts/18163451790 . Browser interaction remains untested. IFEval run 52563382041 passed with datasets 4.7.0: three prompts, instruction strict/loose 0.60, prompt strict/loose 0.3333, mean API 9.60 s. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52563382041/artifacts/18163167066 . Windows run 52564128175 failed asset selection; actual release lists llama-b5092-bin-win-avx2-x64.zip, selected in recovery commit 747b4b14f861346f59bd2b9286a5e6fed6342aec. Windows execution pending. These are infrastructure recoveries, not measured intelligence gains.
+
+
+## 4B CodeAgent failure
+Run 52560940796 completed failure (exit 124). Build, model integrity and installation passed. Observed input-list corruption, malformed code tags, step 2 duration 290.59 seconds, timeout before complete suite scoring. Do not assign 0/3 or infer size-only effects. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52560940796/artifacts/18161178841 . Prefer testing a non-thinking instruction model and native tool calling independently before promoting an agent configuration.
