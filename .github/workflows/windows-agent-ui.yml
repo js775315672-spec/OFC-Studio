@@ -1,0 +1,121 @@
+name: Windows official agent browser verification
+on:
+  push:
+    paths:
+      - '.github/workflows/windows-agent-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 55
+    steps:
+      - name: Discover and download upstream release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b5092'
+          $release | ConvertTo-Json -Depth 20 | Set-Content release.json
+          $assets = @($release.assets | Where-Object { $_.name -eq 'llama-b5092-bin-win-avx2-x64.zip' })
+          if ($assets.Count -ne 1) { $release.assets.name; throw 'Expected exactly one Windows x64 CPU archive' }
+          Invoke-WebRequest $assets[0].browser_download_url -OutFile upstream.zip
+          Get-FileHash upstream.zip -Algorithm SHA256 | Format-List | Out-File archive-hash.txt
+          Expand-Archive upstream.zip -DestinationPath engine
+          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
+          if (!$exe) { throw 'Missing llama-server.exe' }
+          & $exe.FullName --version 2>&1 | Tee-Object version.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Version command failed' }
+      - name: Run real Windows model inference
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = 'unsloth/Qwen3-4B-Instruct-2507-GGUF'
+          $filename = 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf'
+          $meta = Invoke-RestMethod "https://huggingface.co/api/models/${repo}?blobs=true"
+          $meta | ConvertTo-Json -Depth 20 | Set-Content model-metadata.json
+          $expected = ($meta.siblings | Where-Object rfilename -eq $filename).lfs.sha256
+          if ($expected -notmatch '^[a-f0-9]{64}$' -or $meta.sha -notmatch '^[a-f0-9]{40}$') { throw 'Invalid model metadata' }
+          $expected | Set-Content model.sha256
+          Invoke-WebRequest "https://huggingface.co/$repo/resolve/$($meta.sha)/$filename" -OutFile model.gguf
+          if ((Get-FileHash model.gguf -Algorithm SHA256).Hash -ne (Get-Content model.sha256 -Raw).Trim()) { throw 'Model hash mismatch' }
+          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '-m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080' -RedirectStandardOutput server.stdout.log -RedirectStandardError server.stderr.log -PassThru
+          try {
+            curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+            if ($LASTEXITCODE -ne 0) { throw 'Server health failed' }
+            curl.exe --fail --compressed http://127.0.0.1:8080/ -o webui.html
+            if ($LASTEXITCODE -ne 0 -or !(Select-String -Path webui.html -Pattern '<html' -Quiet)) { throw 'UI failed' }
+            $body = @{messages=@(@{role='user';content='What is 2 plus 2?'});temperature=0;max_tokens=512} | ConvertTo-Json -Depth 5
+            $response = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 300
+            $response | ConvertTo-Json -Depth 20 | Set-Content response.json
+            if ([string]::IsNullOrWhiteSpace($response.choices[0].message.content)) { throw 'Empty inference' }
+          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install upstream agent
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .venv/Scripts/python.exe -m pip install 'smolagents[gradio]==1.20.0' 'gradio==5.49.1' 'openai==3.76.1'
+          if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
+          .venv/Scripts/python.exe -m pip freeze | Set-Content dependencies.txt
+      - name: Install browser test dependency
+        shell: pwsh
+        run: |
+          .venv/Scripts/python.exe -m pip install playwright==1.51.0
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright install failed' }
+          .venv/Scripts/python.exe -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw 'Chromium install failed' }
+      - name: Execute real Windows agent task
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '-m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local' -RedirectStandardOutput agent-server.stdout.log -RedirectStandardError agent-server.stderr.log -PassThru
+          try {
+            curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+            if ($LASTEXITCODE -ne 0) { throw 'Health failed' }
+            @'
+          from smolagents import CodeAgent, OpenAIServerModel
+          from smolagents.gradio_ui import GradioUI
+          model = OpenAIServerModel(model_id="qwen3-local", api_base="http://127.0.0.1:8080/v1", api_key="local", temperature=0, max_tokens=1024)
+          GradioUI(CodeAgent(tools=[], model=model, max_steps=3)).launch(share=False, server_name="127.0.0.1", server_port=7860)
+          '@ | Set-Content ui.py
+            $ui = Start-Process -FilePath '.venv/Scripts/python.exe' -ArgumentList '-u ui.py' -RedirectStandardOutput ui.log -RedirectStandardError ui-error.log -PassThru
+            try {
+              curl.exe --fail --retry 60 --retry-delay 2 --retry-connrefused http://127.0.0.1:7860/ -o ui.html
+              if ($LASTEXITCODE -ne 0) { throw 'UI startup failed' }
+              @'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True)
+              page = browser.new_page()
+              try:
+                  page.goto("http://127.0.0.1:7860/")
+                  page.get_by_role("textbox", name="Chat Message").fill("Use Python to compute 137 * 249. Return only the integer.")
+                  page.get_by_role("button", name="Submit", exact=True).click()
+                  expect(page.get_by_text("Final answer: 34113", exact=True).first).to_be_visible(timeout=300000)
+                  expect(page.get_by_role("button", name="Submit", exact=True)).to_be_enabled(timeout=300000)
+              finally:
+                  page.screenshot(path="browser.png", full_page=True)
+                  browser.close()
+          '@ | .venv/Scripts/python.exe -u -
+              if ($LASTEXITCODE -ne 0) { throw 'Browser task failed' }
+            } finally { if (!$ui.HasExited) { Stop-Process -Id $ui.Id -Force }; Get-Content ui.log; Get-Content ui-error.log }
+          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-agent-ui
+          path: |
+            ui.log
+            ui-error.log
+            ui.html
+            browser.png
+            agent-server.stdout.log
+            agent-server.stderr.log
+            dependencies.txt
+            model.sha256
+            model-metadata.json
