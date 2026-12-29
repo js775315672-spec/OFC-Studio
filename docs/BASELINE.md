@@ -98,3 +98,7 @@ Run 52560940796 completed failure (exit 124). Build, model integrity and install
 
 ## 1.7B baseline and native tool pilot
 GSM8K run 52562978111: Qwen3-1.7B Q8_0, 20 zero-shot items, flexible 3/20 (0.15, stderr 0.0819), strict 0/20, mean API 37.59 s/item. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52562978111/artifacts/18164510645 . Compared with 0.6B Q4_K_M 2/20 and 8.72 s/item, quantization and runner differences confound size-only attribution. Native ToolCallingAgent run 52565600462: 0/3, actual python_interpreter and final_answer calls observed, indentation errors and incorrect final answers. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52565600462/artifacts/18163293947 . Do not promote either as validated general-purpose agent. 4B and Instruct evaluations pending.
+
+
+## 4B Instruct CodeAgent
+Run 52565377864: Unsloth Qwen3-4B-Instruct-2507 Q4_K_M, 2/3 correct; workflow failed all-pass assertion. Vowel task executed valid Python and returned 4 (99.15 s, 100 output tokens); distinct-count task failed final output. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52565377864/artifacts/18161684954 (SHA256 4d3b0453b4f040d63c2586e86b06bf34d4846b821f9fcf19f27331dc88ca25dd). Candidate only; tiny sample, latency high, not a validated general-purpose agent.
