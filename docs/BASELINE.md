@@ -173,3 +173,7 @@ Run 52592187277 succeeded, final answer 34113, one step 115.15s, 1955 input and 
 
 ## Verified model cache restore and exact final answer
 Run 52593154035 succeeded. Runtime log explicitly reported MODEL_CACHE_HIT: verified weights reused; SHA256 gate passed. Exact browser final answer 34113 passed, 95.19s, 1955 input and 47 output tokens. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52593154035/artifacts/18175956978. No causal inference about generation latency from cache. Package cache and new heldout task remain pending.
+
+
+## Package and browser cache save
+Run 52593535675 succeeded with verified model cache hit, exact final answer 34113, one step 114.96s, 1955 input and 47 output tokens. Package/browser cache saved under ofc-ui-python311-gradio5491-smol120-playwright151-ubuntu24-v1. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52593535675/artifacts/18175822873. Package cache restoration and time savings not yet demonstrated; no new task accuracy evidence.
