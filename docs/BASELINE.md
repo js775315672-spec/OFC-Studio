@@ -177,3 +177,7 @@ Run 52593154035 succeeded. Runtime log explicitly reported MODEL_CACHE_HIT: veri
 
 ## Package and browser cache save
 Run 52593535675 succeeded with verified model cache hit, exact final answer 34113, one step 114.96s, 1955 input and 47 output tokens. Package/browser cache saved under ofc-ui-python311-gradio5491-smol120-playwright151-ubuntu24-v1. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52593535675/artifacts/18175822873. Package cache restoration and time savings not yet demonstrated; no new task accuracy evidence.
+
+
+## New browser arithmetic task and upstream CLI
+Run 52593722021 succeeded: exact final answer 5525 for sum of squares 1..25, one step 84.27s, 1959 input and 124 output tokens. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52593722021/artifacts/18176741089. Run 52594544855 succeeded: upstream smolagent CLI final answer 34113, engine/model/package cache restored. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52594544855/artifacts/18174189337. Small arithmetic-only tests, no broad generalization or security claim; Windows combined agent pending.
