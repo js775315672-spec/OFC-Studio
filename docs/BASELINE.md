@@ -127,3 +127,9 @@ Run 52562148981 completed with exit 124 (720-second timeout); no complete suite 
 ## Completed 4B GSM8K and feedback pilot
 4B GSM8K run 52563076345: flexible exact match 7/20 (0.35, stderr 0.1094), strict 0/20. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52563076345/artifacts/18164767557. Small subset, quantization and runner confounds remain.
 0.6B feedback run 52567474654: initial 0/3, control retry 0/3, feedback retry 0/3. Workflow success means experiment completed, not agent success. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52567474654/artifacts/18164532158. No measured feedback benefit; do not promote. Fixed order and unequal input lengths limit inference.
+
+
+## 4B Instruct model selection evidence
+GSM8K run 52566357412: flexible exact match 15/20 (75%, stderr 0.0993), strict 0/20. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52566357412/artifacts/18165447022.
+CPU benchmark run 52568036566: 1 thread PP128/PP512/TG64/TG128 = 12.885899/12.252641/8.136646/8.086578; 2 threads = 25.154009/23.989182/13.452925/13.301408; 4 threads = 26.028159/25.210178/11.689743/11.410413 tokens/s. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52568036566/artifacts/18166341046.
+Select 4B Instruct as preferred experimental reasoning candidate and retain 2 threads as runner default. No production promotion: small sample, strict score zero, model training/quantization and runner confounds, physical Windows/Galaxy performance unverified.
