@@ -28,7 +28,7 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
-          curl --fail --max-time 30 http://127.0.0.1:8080/ -o webui.html
+          curl --fail --compressed --max-time 30 -D webui.headers http://127.0.0.1:8080/ -o webui.html
           test -s webui.html
           grep -qi '<html' webui.html
           curl --fail --max-time 120 http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"What is 2 plus 2?"}],"max_tokens":512,"temperature":0}' | tee response.json
@@ -42,3 +42,4 @@ jobs:
             server.log
             response.json
             webui.html
+            webui.headers
