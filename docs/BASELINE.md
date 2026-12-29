@@ -74,3 +74,7 @@ Inspected official llama.cpp b5092 server README https://github.com/ggml-org/lla
 - 1.7B run 52561551030 failed before inference: official manifest revision 90862c4b9d2787eaed51d12237eafdfe7c5f6077 listed Q8_0 only, not requested Q4_K_M. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52561551030/artifacts/18161109322 . Pinned Q8_0 digest 061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a in commit 7979a72. Quantization differs from other models; no controlled size-only comparison.
 - IFEval run 52561434992 failed before scoring with missing langdetect. Upstream v0.4.8 pyproject.toml defines ifeval extra (langdetect, immutabledict, nltk>=3.9.1); commit 1fd42d8 installs lm_eval[api,ifeval]. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52561434992/artifacts/18163040686 . No score yet.
 - 4B run 52560940796 passed official weight verification; agent result pending. Expanded GSM8K run 52561637264 and structured output run 52561934323 pending. No general intelligence improvement established.
+
+
+## Structured output observed result
+Run 52561934323: official Qwen3 0.6B weight hash passed, server healthy, schema validation passed, semantic assertion failed. Actual content {"answer": 2} for 2+2; expected 4. Seven generated tokens, 143.078 ms generation. Schema constraints do not establish correctness. Preserve separate metrics; do not promote this configuration as a reasoning improvement. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52561934323/artifacts/18162750780 .
