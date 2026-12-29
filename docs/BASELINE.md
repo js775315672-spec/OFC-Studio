@@ -149,3 +149,7 @@ Run 52588458845 succeeded: CodeAgent with official additional_args payloads retu
 
 ## New structured-input paired pilot
 Run 52589372186 succeeded: six new tasks, alternating arm order, direct natural-language input 3/6, native additional_args state 6/6. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52589372186/artifacts/18173828876. Prefer native state for already structured inputs in experimental integration. Small hand-authored sample, different input representation and wording, no automatic extraction or general-purpose improvement claim; production promotion requires wider testing.
+
+
+## GSM8K answer-format instruction pilot
+Run 52587926485 succeeded: same 4B Instruct candidate, 20 samples, official GSM8K scoring; explicit system instruction to end with #### and numeric answer. Flexible exact match 19/20 (0.95, stderr 0.05), strict 9/20 (0.45, stderr 0.1141), versus earlier 15/20 and 0/20. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52587926485/artifacts/18172324567. Reused sample and task-specific instruction; no held-out transfer or general intelligence claim. Strict formatting still fails 11/20. Keep as experimental task-specific configuration.
