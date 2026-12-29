@@ -35,140 +35,7 @@ jobs:
           $meta = Invoke-RestMethod "https://huggingface.co/api/models/${repo}?blobs=true"
           $meta | ConvertTo-Json -Depth 20 | Set-Content model-metadata.json
           $expected = ($meta.siblings | Where-Object rfilename -eq $filename).lfs.sha256
-          if ($expected -notmatch '^[a-f0-9]{64}
-          if ((Get-FileHash model.gguf -Algorithm SHA256).Hash -ne (Get-Content model.sha256 -Raw).Trim()) { throw 'Model hash mismatch' }
-          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
-          $p = Start-Process -FilePath $exe.FullName -ArgumentList '-m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080' -RedirectStandardOutput server.stdout.log -RedirectStandardError server.stderr.log -PassThru
-          try {
-            curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
-            if ($LASTEXITCODE -ne 0) { throw 'Server health failed' }
-            curl.exe --fail --compressed http://127.0.0.1:8080/ -o webui.html
-            if ($LASTEXITCODE -ne 0 -or !(Select-String -Path webui.html -Pattern '<html' -Quiet)) { throw 'UI failed' }
-            $body = @{messages=@(@{role='user';content='What is 2 plus 2?'});temperature=0;max_tokens=512} | ConvertTo-Json -Depth 5
-            $response = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 300
-            $response | ConvertTo-Json -Depth 20 | Set-Content response.json
-            if ([string]::IsNullOrWhiteSpace($response.choices[0].message.content)) { throw 'Empty inference' }
-          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
-      - name: Assemble verified upstream portable preview
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
-          Copy-Item model.gguf (Join-Path $exe.DirectoryName 'model.gguf')
-          @('@echo off','cd /d "%~dp0"','llama-server.exe -m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080','pause') | Set-Content (Join-Path $exe.DirectoryName 'START_OFC.cmd') -Encoding ascii
-          @('Experimental local chat preview. Run START_OFC.cmd then open http://127.0.0.1:8080. Stop with Ctrl+C. AVX2 CPU required. Not an integrated agent. Do not expose to internet. Upstream llama.cpp b5092 and Unsloth Qwen3-4B-Instruct-2507 Q4_K_M.') | Set-Content (Join-Path $exe.DirectoryName 'OFC-README.txt')
-          Invoke-WebRequest 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b5092/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-llama.cpp.txt')
-          Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/resolve/main/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-Qwen.txt')
-          Compress-Archive -Path engine\* -DestinationPath OFC-Windows-Instruct-Preview.zip
-          Get-FileHash OFC-Windows-Instruct-Preview.zip -Algorithm SHA256 | Format-List | Out-File package-hash.txt
-      - name: Verify extracted portable package
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Expand-Archive OFC-Windows-Instruct-Preview.zip -DestinationPath portable-test
-          $exe = Get-ChildItem portable-test -Recurse -Filter llama-server.exe | Select-Object -First 1
-          if (!$exe) { throw 'Missing packaged executable' }
-          $dir = $exe.DirectoryName
-          foreach ($file in @('START_OFC.cmd','model.gguf','LICENSE-llama.cpp.txt','LICENSE-Qwen.txt')) {
-            if (!(Test-Path (Join-Path $dir $file))) { throw "Missing $file" }
-          }
-          if ((Get-FileHash (Join-Path $dir 'model.gguf') -Algorithm SHA256).Hash -ne (Get-Content model.sha256 -Raw).Trim()) { throw 'Packaged model hash mismatch' }
-          $p = Start-Process -FilePath 'cmd.exe' -WorkingDirectory $dir -ArgumentList '/c START_OFC.cmd' -PassThru
-          try {
-            curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
-            if ($LASTEXITCODE -ne 0) { throw 'Packaged server failed' }
-            $body = @{messages=@(@{role='user';content='What is 2 plus 2?'});temperature=0;max_tokens=512} | ConvertTo-Json -Depth 5
-            $response = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 300
-            if ([string]::IsNullOrWhiteSpace($response.choices[0].message.content)) { throw 'Empty packaged inference' }
-            $response | ConvertTo-Json -Depth 20 | Set-Content portable-response.json
-          } finally { if (!$p.HasExited) { taskkill.exe /PID $p.Id /T /F } }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: instruct-launcher-tested-preview
-          path: |
-            OFC-Windows-Instruct-Preview.zip
-            package-hash.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: windows-instruct-preview-evidence
-          path: |
-            release.json
-            archive-hash.txt
-            version.txt
-            server.stdout.log
-            server.stderr.log
-            webui.html
-            response.json
-            portable-response.json
-            model-metadata.json
-            model.sha256
- -or $meta.sha -notmatch '^[a-f0-9]{40}
-          if ((Get-FileHash model.gguf -Algorithm SHA256).Hash -ne (Get-Content model.sha256 -Raw).Trim()) { throw 'Model hash mismatch' }
-          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
-          $p = Start-Process -FilePath $exe.FullName -ArgumentList '-m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080' -RedirectStandardOutput server.stdout.log -RedirectStandardError server.stderr.log -PassThru
-          try {
-            curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
-            if ($LASTEXITCODE -ne 0) { throw 'Server health failed' }
-            curl.exe --fail --compressed http://127.0.0.1:8080/ -o webui.html
-            if ($LASTEXITCODE -ne 0 -or !(Select-String -Path webui.html -Pattern '<html' -Quiet)) { throw 'UI failed' }
-            $body = @{messages=@(@{role='user';content='What is 2 plus 2?'});temperature=0;max_tokens=512} | ConvertTo-Json -Depth 5
-            $response = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 300
-            $response | ConvertTo-Json -Depth 20 | Set-Content response.json
-            if ([string]::IsNullOrWhiteSpace($response.choices[0].message.content)) { throw 'Empty inference' }
-          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
-      - name: Assemble verified upstream portable preview
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
-          Copy-Item model.gguf (Join-Path $exe.DirectoryName 'model.gguf')
-          @('@echo off','cd /d "%~dp0"','llama-server.exe -m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080','pause') | Set-Content (Join-Path $exe.DirectoryName 'START_OFC.cmd') -Encoding ascii
-          @('Experimental local chat preview. Run START_OFC.cmd then open http://127.0.0.1:8080. Stop with Ctrl+C. AVX2 CPU required. Not an integrated agent. Do not expose to internet. Upstream llama.cpp b5092 and Unsloth Qwen3-4B-Instruct-2507 Q4_K_M.') | Set-Content (Join-Path $exe.DirectoryName 'OFC-README.txt')
-          Invoke-WebRequest 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b5092/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-llama.cpp.txt')
-          Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-0.6B/resolve/main/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-Qwen.txt')
-          Compress-Archive -Path engine\* -DestinationPath OFC-Windows-Instruct-Preview.zip
-          Get-FileHash OFC-Windows-Instruct-Preview.zip -Algorithm SHA256 | Format-List | Out-File package-hash.txt
-      - name: Verify extracted portable package
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Expand-Archive OFC-Windows-Instruct-Preview.zip -DestinationPath portable-test
-          $exe = Get-ChildItem portable-test -Recurse -Filter llama-server.exe | Select-Object -First 1
-          if (!$exe) { throw 'Missing packaged executable' }
-          $dir = $exe.DirectoryName
-          foreach ($file in @('START_OFC.cmd','model.gguf','LICENSE-llama.cpp.txt','LICENSE-Qwen.txt')) {
-            if (!(Test-Path (Join-Path $dir $file))) { throw "Missing $file" }
-          }
-          if ((Get-FileHash (Join-Path $dir 'model.gguf') -Algorithm SHA256).Hash -ne (Get-Content model.sha256 -Raw).Trim()) { throw 'Packaged model hash mismatch' }
-          $p = Start-Process -FilePath 'cmd.exe' -WorkingDirectory $dir -ArgumentList '/c START_OFC.cmd' -PassThru
-          try {
-            curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
-            if ($LASTEXITCODE -ne 0) { throw 'Packaged server failed' }
-            $body = @{messages=@(@{role='user';content='What is 2 plus 2?'});temperature=0;max_tokens=512} | ConvertTo-Json -Depth 5
-            $response = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 300
-            if ([string]::IsNullOrWhiteSpace($response.choices[0].message.content)) { throw 'Empty packaged inference' }
-            $response | ConvertTo-Json -Depth 20 | Set-Content portable-response.json
-          } finally { if (!$p.HasExited) { taskkill.exe /PID $p.Id /T /F } }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: instruct-launcher-tested-preview
-          path: |
-            OFC-Windows-Instruct-Preview.zip
-            package-hash.txt
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: windows-instruct-preview-evidence
-          path: |
-            release.json
-            archive-hash.txt
-            version.txt
-            server.stdout.log
-            server.stderr.log
-            webui.html
-            response.json
-) { throw 'Invalid model metadata' }
+          if ($expected -notmatch '^[a-f0-9]{64}$' -or $meta.sha -notmatch '^[a-f0-9]{40}$') { throw 'Invalid model metadata' }
           $expected | Set-Content model.sha256
           Invoke-WebRequest "https://huggingface.co/$repo/resolve/$($meta.sha)/$filename" -OutFile model.gguf
           if ((Get-FileHash model.gguf -Algorithm SHA256).Hash -ne (Get-Content model.sha256 -Raw).Trim()) { throw 'Model hash mismatch' }
@@ -193,14 +60,17 @@ jobs:
           @('@echo off','cd /d "%~dp0"','llama-server.exe -m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080','pause') | Set-Content (Join-Path $exe.DirectoryName 'START_OFC.cmd') -Encoding ascii
           @('Experimental local chat preview. Run START_OFC.cmd then open http://127.0.0.1:8080. Stop with Ctrl+C. AVX2 CPU required. Not an integrated agent. Do not expose to internet. Upstream llama.cpp b5092 and Unsloth Qwen3-4B-Instruct-2507 Q4_K_M.') | Set-Content (Join-Path $exe.DirectoryName 'OFC-README.txt')
           Invoke-WebRequest 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b5092/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-llama.cpp.txt')
-          Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-0.6B/resolve/main/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-Qwen.txt')
-          Compress-Archive -Path engine\* -DestinationPath OFC-Windows-Instruct-Preview.zip
+          Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/resolve/main/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-Qwen.txt')
+          tar.exe -a -cf OFC-Windows-Instruct-Preview.zip -C engine .
+          if ($LASTEXITCODE -ne 0) { throw 'Archive failed' }
           Get-FileHash OFC-Windows-Instruct-Preview.zip -Algorithm SHA256 | Format-List | Out-File package-hash.txt
       - name: Verify extracted portable package
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Expand-Archive OFC-Windows-Instruct-Preview.zip -DestinationPath portable-test
+          New-Item -ItemType Directory portable-test | Out-Null
+          tar.exe -xf OFC-Windows-Instruct-Preview.zip -C portable-test
+          if ($LASTEXITCODE -ne 0) { throw 'Extraction failed' }
           $exe = Get-ChildItem portable-test -Recurse -Filter llama-server.exe | Select-Object -First 1
           if (!$exe) { throw 'Missing packaged executable' }
           $dir = $exe.DirectoryName
@@ -235,3 +105,7 @@ jobs:
             server.stderr.log
             webui.html
             response.json
+
+            portable-response.json
+            model-metadata.json
+            model.sha256
