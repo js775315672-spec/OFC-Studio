@@ -51,6 +51,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/ms-playwright
+          key: ofc-ui-python311-gradio5491-smol120-playwright151-ubuntu24-v1
       - name: Install official agent package
         run: |
           python -m venv .venv
