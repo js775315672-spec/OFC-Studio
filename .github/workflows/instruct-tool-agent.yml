@@ -1,0 +1,71 @@
+name: Qwen3 4B Instruct native tool pilot
+on:
+  push:
+    paths:
+      - '.github/workflows/instruct-tool-agent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Build upstream llama.cpp
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download Unsloth quantized Qwen weights
+        run: |
+          set -euo pipefail
+          repo=unsloth/Qwen3-4B-Instruct-2507-GGUF
+          filename=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
+          revision=$(jq -er '.sha | select(test("^[0-9a-f]{40}$"))' model-metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - name: Install official agent package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install 'smolagents==1.20.0' 'openai==3.76.1'
+          .venv/bin/pip freeze > dependencies.txt
+      - name: Test official ToolCallingAgent
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local --jinja > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          timeout 1500s .venv/bin/python -u - <<'PY' 2>&1 | tee agent.log
+          from smolagents import ToolCallingAgent, OpenAIServerModel, PythonInterpreterTool
+          model = OpenAIServerModel(model_id="qwen3-local", api_base="http://127.0.0.1:8080/v1", api_key="local", temperature=0, max_tokens=1024, extra_body={"repeat_penalty": 1.2, "repeat_last_n": 256, "dry_multiplier": 0.8})
+          cases = [("Use Python to compute the sum of integers from 1 through 73 inclusive. Return only the integer.", "2701"), ("Use Python to count distinct values in [4, 9, 4, 2, 9, 7, 2]. Return only the integer.", "4"), ("Use Python to find the number of vowels in the lowercase string 'independent'. Return only the integer.", "4")]
+          passed = 0
+          for task, expected in cases:
+              agent = ToolCallingAgent(tools=[PythonInterpreterTool()], model=model, max_steps=3)
+              try:
+                  result = agent.run(task)
+                  ok = str(result).strip() == expected
+                  print("CASE:", task, "RESULT:", repr(result), "PASS:", ok)
+                  passed += int(ok)
+              except Exception as exc:
+                  print("CASE ERROR:", task, repr(exc))
+          print("TOTAL:", passed, "/", len(cases))
+          assert passed == len(cases)
+          PY
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instruct-tool-agent
+          path: |
+            server.log
+            agent.log
+            dependencies.txt
+            model.sha256
+            model-metadata.json
