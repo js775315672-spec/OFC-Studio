@@ -165,3 +165,7 @@ Run 52588768251 succeeded on 30 prompts: instruction strict 0.9333, loose 0.9111
 
 ## Browser-to-agent end-to-end execution
 Run 52591979831 succeeded. Chromium submitted a natural language multiplication task to official GradioUI, CodeAgent generated and executed `result = 137 * 249; final_answer(result)`, and browser plus agent logs showed final answer 34113. One step, 101.91 s, 1955 input tokens, 47 output tokens. Engine cache hit. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52591979831/artifacts/18173588454 (SHA256 8b6d050591463684b62f89007b0bece0ec6b8c90532a0e420cd21431d2c176b7). One task only; Windows/Galaxy agent UI, isolation, offline operation and latency optimization remain unverified.
+
+
+## Model cache integration and repeat browser task
+Run 52592187277 succeeded, final answer 34113, one step 115.15s, 1955 input and 47 output tokens. Model cache saved under qwen3-4b-instruct-2507-q4km-ui-v1. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52592187277/artifacts/18175381181. Cache restore and download avoidance remain untested. Same task repeated, not generalization. Official smolagents v1.20.0 remote_executors.py review found host pickle.loads in Docker and WASM result handling; neither approved for untrusted code pending security validation.
