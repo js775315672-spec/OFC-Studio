@@ -21,10 +21,14 @@ jobs:
         run: |
           curl --fail --location --retry 3 -o model.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/Qwen3-0.6B-Q4_K_M.gguf
           echo 'b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e  model.gguf' | sha256sum -c -
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Install official evaluation harness
         run: |
           python -m venv .venv
-          .venv/bin/pip install 'lm_eval[api]==0.4.8'
+          .venv/bin/pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install 'lm_eval[api]==0.4.8' 'transformers==4.51.3' 'datasets==3.5.0' 'peft==0.15.2' 'accelerate==1.6.0'
           .venv/bin/pip freeze > dependencies.txt
       - name: Run official baseline evaluation
         run: |
