@@ -133,3 +133,7 @@ Run 52562148981 completed with exit 124 (720-second timeout); no complete suite 
 GSM8K run 52566357412: flexible exact match 15/20 (75%, stderr 0.0993), strict 0/20. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52566357412/artifacts/18165447022.
 CPU benchmark run 52568036566: 1 thread PP128/PP512/TG64/TG128 = 12.885899/12.252641/8.136646/8.086578; 2 threads = 25.154009/23.989182/13.452925/13.301408; 4 threads = 26.028159/25.210178/11.689743/11.410413 tokens/s. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52568036566/artifacts/18166341046.
 Select 4B Instruct as preferred experimental reasoning candidate and retain 2 threads as runner default. No production promotion: small sample, strict score zero, model training/quantization and runner confounds, physical Windows/Galaxy performance unverified.
+
+
+## Input fidelity paired pilot
+Run 52586981313 completed: control 2/3, fidelity prompt 2/3; both returned 5 for distinct-count (expected 4). No measured benefit; do not promote prompt as a fix. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52586981313/artifacts/18172981723 SHA256 b8ac9041b28ef78a29434e9f7f05a59d45042cd2a6c487c21abbb54d2b92b3c6.
