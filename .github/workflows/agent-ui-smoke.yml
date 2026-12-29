@@ -8,15 +8,25 @@ permissions:
   contents: read
 jobs:
   inference:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
+      - uses: actions/cache@v4
+        id: engine-cache
+        with:
+          path: upstream
+          key: llama-server-b5092-ubuntu24-x64-native-off-curl-off-v1
       - name: Build upstream llama.cpp
+        if: steps.engine-cache.outputs.cache-hit != 'true'
         run: |
           git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
           git -C upstream rev-parse HEAD
           cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
           cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Verify engine
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = d3bd7193ba66c15963fd1c59448f22019a8caf6e
+          upstream/build/bin/llama-server --version
       - name: Download official Qwen weights
         run: |
           set -euo pipefail
