@@ -1,0 +1,60 @@
+name: 4B Instruct instruction following pilot
+on:
+  push:
+    paths:
+      - '.github/workflows/instruct-ifeval.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Build upstream llama.cpp
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download Unsloth quantized Qwen weights
+        run: |
+          set -euo pipefail
+          repo=unsloth/Qwen3-4B-Instruct-2507-GGUF
+          filename=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
+          revision=$(jq -er '.sha | select(test("^[0-9a-f]{40}$"))' model-metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install official evaluation harness
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install 'lm_eval[api,ifeval]==0.4.8' 'transformers==4.51.3' 'datasets==4.7.0' 'peft==0.15.2' 'accelerate==1.6.0'
+          .venv/bin/pip check
+          .venv/bin/python -c 'from datasets import Json; print(Json())'
+          .venv/bin/pip freeze > dependencies.txt
+      - name: Run official baseline evaluation
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          OPENAI_API_KEY=local timeout 2400s .venv/bin/lm_eval --model local-chat-completions --model_args model=qwen3-local,base_url=http://127.0.0.1:8080/v1/chat/completions,num_concurrent=1,max_retries=1,tokenized_requests=False --tasks ifeval --apply_chat_template --num_fewshot 0 --limit 10 --batch_size 1 --gen_kwargs max_gen_toks=1280,temperature=0 --output_path results --log_samples 2>&1 | tee evaluation.log
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instruct-ifeval
+          path: |
+            results
+            server.log
+            evaluation.log
+            dependencies.txt
