@@ -1,0 +1,76 @@
+name: Windows portable preview packaging
+on:
+  push:
+    paths:
+      - '.github/workflows/windows-portable.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Discover and download upstream release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b5092'
+          $release | ConvertTo-Json -Depth 20 | Set-Content release.json
+          $assets = @($release.assets | Where-Object { $_.name -eq 'llama-b5092-bin-win-avx2-x64.zip' })
+          if ($assets.Count -ne 1) { $release.assets.name; throw 'Expected exactly one Windows x64 CPU archive' }
+          Invoke-WebRequest $assets[0].browser_download_url -OutFile upstream.zip
+          Get-FileHash upstream.zip -Algorithm SHA256 | Format-List | Out-File archive-hash.txt
+          Expand-Archive upstream.zip -DestinationPath engine
+          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
+          if (!$exe) { throw 'Missing llama-server.exe' }
+          & $exe.FullName --version 2>&1 | Tee-Object version.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Version command failed' }
+      - name: Run real Windows model inference
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/Qwen3-0.6B-Q4_K_M.gguf' -OutFile model.gguf
+          if ((Get-FileHash model.gguf -Algorithm SHA256).Hash -ne 'b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e') { throw 'Model hash mismatch' }
+          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '-m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080' -RedirectStandardOutput server.stdout.log -RedirectStandardError server.stderr.log -PassThru
+          try {
+            curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+            if ($LASTEXITCODE -ne 0) { throw 'Server health failed' }
+            curl.exe --fail --compressed http://127.0.0.1:8080/ -o webui.html
+            if ($LASTEXITCODE -ne 0 -or !(Select-String -Path webui.html -Pattern '<html' -Quiet)) { throw 'UI failed' }
+            $body = @{messages=@(@{role='user';content='What is 2 plus 2?'});temperature=0;max_tokens=512} | ConvertTo-Json -Depth 5
+            $response = Invoke-RestMethod -Uri 'http://127.0.0.1:8080/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 120
+            $response | ConvertTo-Json -Depth 20 | Set-Content response.json
+            if ([string]::IsNullOrWhiteSpace($response.choices[0].message.content)) { throw 'Empty inference' }
+          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
+      - name: Assemble verified upstream portable preview
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
+          Copy-Item model.gguf (Join-Path $exe.DirectoryName 'model.gguf')
+          @('@echo off','cd /d "%~dp0"','llama-server.exe -m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080','pause') | Set-Content (Join-Path $exe.DirectoryName 'START_OFC.cmd') -Encoding ascii
+          @('Experimental local chat preview. Run START_OFC.cmd then open http://127.0.0.1:8080. Stop with Ctrl+C. AVX2 CPU required. Not an integrated agent. Do not expose to internet. Upstream llama.cpp b5092 and Qwen3-0.6B Q4_K_M.') | Set-Content (Join-Path $exe.DirectoryName 'OFC-README.txt')
+          Invoke-WebRequest 'https://raw.githubusercontent.com/ggml-org/llama.cpp/b5092/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-llama.cpp.txt')
+          Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-Qwen.txt')
+          Compress-Archive -Path engine\* -DestinationPath OFC-Windows-Preview.zip
+          Get-FileHash OFC-Windows-Preview.zip -Algorithm SHA256 | Format-List | Out-File package-hash.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OFC-Windows-Preview
+          path: |
+            OFC-Windows-Preview.zip
+            package-hash.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-portable-evidence
+          path: |
+            release.json
+            archive-hash.txt
+            version.txt
+            server.stdout.log
+            server.stderr.log
+            webui.html
+            response.json
