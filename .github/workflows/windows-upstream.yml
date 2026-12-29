@@ -1,0 +1,36 @@
+name: Official Windows CPU package verification
+on:
+  push:
+    paths:
+      - '.github/workflows/windows-upstream.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Discover and download upstream release
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b5092'
+          $release | ConvertTo-Json -Depth 20 | Set-Content release.json
+          $assets = @($release.assets | Where-Object { $_.name -match 'bin-win.*cpu.*x64.*\.zip$' })
+          if ($assets.Count -ne 1) { $release.assets.name; throw 'Expected exactly one Windows x64 CPU archive' }
+          Invoke-WebRequest $assets[0].browser_download_url -OutFile upstream.zip
+          Get-FileHash upstream.zip -Algorithm SHA256 | Format-List | Out-File archive-hash.txt
+          Expand-Archive upstream.zip -DestinationPath engine
+          $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
+          if (!$exe) { throw 'Missing llama-server.exe' }
+          & $exe.FullName --version 2>&1 | Tee-Object version.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Version command failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-upstream-evidence
+          path: |
+            release.json
+            archive-hash.txt
+            version.txt
