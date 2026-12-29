@@ -64,3 +64,7 @@ Official lm-evaluation-harness v0.4.8 IFEval configuration inspected: https://gi
 
 ## First completed official GSM8K pilot
 Run 52560372227 succeeded using Qwen3 0.6B Q4_K_M, lm_eval 0.4.8, zero-shot, limit 3, temperature 0, max_gen_toks 512. Flexible exact match 1/3 (0.3333), strict exact match 0/3 (0.0000), API mean 11.47 seconds/item. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52560372227/artifacts/18160862809 SHA256 e98d4f9738a8d6a986a55cb5d47dc4fe00121952d8e24e08f117c7d8b74cae47. Three samples are a smoke test, not representative benchmark accuracy. EOS warning and missing git metadata remain; no agent comparison on GSM8K yet.
+
+
+## Structured output candidate
+Inspected official llama.cpp b5092 server README https://github.com/ggml-org/llama.cpp/blob/b5092/examples/server/README.md. Upstream supports grammar, json_schema, and chat response_format schema constraints. Evaluate independently with structured output validity and semantic correctness reported separately; do not assume JSON constraints are compatible with smolagents CodeAgent's code-tag protocol. Prefer a separate tool-calling experiment before integration. No execution or measured gain yet.
