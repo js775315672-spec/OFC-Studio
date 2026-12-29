@@ -9,3 +9,7 @@ In PowerShell, verify `(Get-FileHash .\model.gguf -Algorithm SHA256).Hash` equal
 ```
 
 Open http://127.0.0.1:8080 on the PC. Stop with Ctrl+C. This is a local chat preview, not an integrated agent. Do not expose the server to the internet. Galaxy LAN access is deferred until authentication and firewall behavior are verified. Windows AVX2 archive llama-b5092-bin-win-avx2-x64.zip, native Windows runner model inference and embedded HTML delivery passed in run 52564593330. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52564593330/artifacts/18162534321 . Linux API and embedded HTML delivery also passed. Physical PC compatibility, browser interaction, semantic correctness of the Windows response and Galaxy access remain unverified. The 0.6B model scored 2/20 on the GSM8K pilot and is not recommended as the final reasoning model.
+
+
+## Verified portable preview
+Run 52565365535 passed packaging, extraction, packaged model SHA256 and actual local inference. Download https://github.com/js775315672-spec/OFC-Studio/actions/runs/52565365535/artifacts/18164065780 (405281647 bytes, outer artifact SHA256 82aa06bb5490a6a8ca4c4e12df42c748d4513d7ce7320975d6de085d0d20c475). Extract the artifact and inner ZIP, then run START_OFC.cmd and open http://127.0.0.1:8080. The launcher itself, disconnected networking, physical PC, Galaxy, and integrated agent remain untested. Actions artifacts expire; this is not a permanent release.
