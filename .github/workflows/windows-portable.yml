@@ -56,6 +56,27 @@ jobs:
           Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/LICENSE' -OutFile (Join-Path $exe.DirectoryName 'LICENSE-Qwen.txt')
           Compress-Archive -Path engine\* -DestinationPath OFC-Windows-Preview.zip
           Get-FileHash OFC-Windows-Preview.zip -Algorithm SHA256 | Format-List | Out-File package-hash.txt
+      - name: Verify extracted portable package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive OFC-Windows-Preview.zip -DestinationPath portable-test
+          $exe = Get-ChildItem portable-test -Recurse -Filter llama-server.exe | Select-Object -First 1
+          if (!$exe) { throw 'Missing packaged executable' }
+          $dir = $exe.DirectoryName
+          foreach ($file in @('START_OFC.cmd','model.gguf','LICENSE-llama.cpp.txt','LICENSE-Qwen.txt')) {
+            if (!(Test-Path (Join-Path $dir $file))) { throw "Missing $file" }
+          }
+          if ((Get-FileHash (Join-Path $dir 'model.gguf') -Algorithm SHA256).Hash -ne 'b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e') { throw 'Packaged model hash mismatch' }
+          $p = Start-Process -FilePath $exe.FullName -WorkingDirectory $dir -ArgumentList '-m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8081' -PassThru
+          try {
+            curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8081/health
+            if ($LASTEXITCODE -ne 0) { throw 'Packaged server failed' }
+            $body = @{messages=@(@{role='user';content='What is 2 plus 2?'});temperature=0;max_tokens=512} | ConvertTo-Json -Depth 5
+            $response = Invoke-RestMethod -Uri 'http://127.0.0.1:8081/v1/chat/completions' -Method Post -ContentType 'application/json' -Body $body -TimeoutSec 120
+            if ([string]::IsNullOrWhiteSpace($response.choices[0].message.content)) { throw 'Empty packaged inference' }
+            $response | ConvertTo-Json -Depth 20 | Set-Content portable-response.json
+          } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
       - uses: actions/upload-artifact@v4
         with:
           name: OFC-Windows-Preview
