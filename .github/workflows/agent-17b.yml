@@ -31,7 +31,14 @@ jobs:
           upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
-          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          if ! curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health; then
+            echo "Server startup failed"
+            ls -lh model.gguf
+            od -An -tx1 -N16 model.gguf
+            free -h
+            cat server.log
+            exit 1
+          fi
           timeout 720s .venv/bin/python -u - <<'PY' 2>&1 | tee agent.log
           from smolagents import CodeAgent, OpenAIServerModel
           model = OpenAIServerModel(model_id="qwen3-local", api_base="http://127.0.0.1:8080/v1", api_key="local", temperature=0, max_tokens=1024, extra_body={"repeat_penalty": 1.2, "repeat_last_n": 256, "dry_multiplier": 0.8})
