@@ -42,3 +42,7 @@ Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52555561537 fail
 
 ## Repetition-control positive smoke result
 Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52557202623 succeeded. Same Qwen3 0.6B and CodeAgent task, with repeat_penalty=1.2, repeat_last_n=256, dry_multiplier=0.8. Actual parsed code executed: product = 137 * 249; final_answer(product). Assertion passed: 34113. One step, 33.60s, 1957 input tokens, 335 output tokens. Artifact https://github.com/js775315672-spec/OFC-Studio/actions/runs/52557202623/artifacts/18160197617 SHA256 163112b331ff42b61a75c0f41df5cfa033d1e3f9b597b9e962c61dc81d936f9d. Single task/run only; no generalization or individual parameter causality established. Preserve original failure and repeat on unseen tasks before adoption.
+
+
+## Generalization smoke: negative result
+Run 52557971975: 0/3 exact final answers. Build, weight hash, dependencies and artifact upload succeeded; test assertion failed. Observed input corruption, invalid code delimiters, incorrect vowel set, and failure to finalize. Prior single multiplication success does not generalize. Artifact: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52557971975/artifacts/18158904288 (SHA256 4831d6a225ec90b438f126f2099e2ec792be87d431783e9c56041139e84d1f9e). Paired pilot and GSM8K still pending. Do not claim intelligence gain.
