@@ -1,0 +1,58 @@
+name: Official GSM8K 1.7B baseline
+on:
+  push:
+    paths:
+      - '.github/workflows/gsm8k-17b.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Build upstream llama.cpp
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download official Qwen weights
+        run: |
+          set -euo pipefail
+          repo=Qwen/Qwen3-1.7B-GGUF
+          filename=Qwen3-1.7B-Q8_0.gguf
+          revision=90862c4b9d2787eaed51d12237eafdfe7c5f6077
+          expected=061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a
+          curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install official evaluation harness
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install 'lm_eval[api]==0.4.8' 'transformers==4.51.3' 'datasets==3.5.0' 'peft==0.15.2' 'accelerate==1.6.0'
+          .venv/bin/pip freeze > dependencies.txt
+      - name: Run official baseline evaluation
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          OPENAI_API_KEY=local timeout 900s .venv/bin/lm_eval --model local-chat-completions --model_args model=qwen3-local,base_url=http://127.0.0.1:8080/v1/chat/completions,num_concurrent=1,max_retries=1,tokenized_requests=False --tasks gsm8k --apply_chat_template --num_fewshot 0 --limit 20 --batch_size 1 --gen_kwargs max_gen_toks=512,temperature=0 --output_path results --log_samples 2>&1 | tee evaluation.log
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gsm8k-17b
+          path: |
+            results
+            server.log
+            evaluation.log
+            dependencies.txt
+            model.sha256
