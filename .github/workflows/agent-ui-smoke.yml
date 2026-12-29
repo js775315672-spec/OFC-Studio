@@ -29,6 +29,9 @@ jobs:
           test "$(head -c 4 model.gguf)" = GGUF
           printf '%s  model.gguf\n' "$expected" | sha256sum -c -
           sha256sum model.gguf | tee model.sha256
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Install official agent package
         run: |
           python -m venv .venv
