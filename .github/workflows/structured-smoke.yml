@@ -1,0 +1,43 @@
+name: Upstream structured output smoke test
+on:
+  push:
+    paths:
+      - '.github/workflows/structured-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Build upstream llama.cpp
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download official Qwen weights
+        run: |
+          curl --fail --location --retry 3 -o model.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/Qwen3-0.6B-Q4_K_M.gguf
+          echo 'b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e  model.gguf' | sha256sum -c -
+      - name: Test upstream server
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080 > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          curl --fail --max-time 120 http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' -d '{"messages":[{"role":"user","content":"Return a JSON object with integer answer equal to 2 plus 2."}],"max_tokens":512,"temperature":0,"response_format":{"type":"json_object","schema":{"type":"object","properties":{"answer":{"type":"integer"}},"required":["answer"],"additionalProperties":false}}}' | tee response.json
+          jq -er '.choices[0].message.content' response.json > structured.json
+          jq -e 'type == "object" and keys == ["answer"] and (.answer | type == "number" and floor == .)' structured.json
+          jq -e '.answer == 4' structured.json
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: structured-smoke
+          path: |
+            server.log
+            response.json
+            structured.json
