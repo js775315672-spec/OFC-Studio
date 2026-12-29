@@ -122,3 +122,8 @@ Run 52566816633: 2/3 correct; all-pass assertion failed. Same aggregate score as
 
 ## 1.7B CodeAgent timeout
 Run 52562148981 completed with exit 124 (720-second timeout); no complete suite score. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52562148981/artifacts/18162908576. Do not treat timeout as measured zero accuracy. 4B Instruct remains a candidate, not a production selection.
+
+
+## Completed 4B GSM8K and feedback pilot
+4B GSM8K run 52563076345: flexible exact match 7/20 (0.35, stderr 0.1094), strict 0/20. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52563076345/artifacts/18164767557. Small subset, quantization and runner confounds remain.
+0.6B feedback run 52567474654: initial 0/3, control retry 0/3, feedback retry 0/3. Workflow success means experiment completed, not agent success. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52567474654/artifacts/18164532158. No measured feedback benefit; do not promote. Fixed order and unequal input lengths limit inference.
