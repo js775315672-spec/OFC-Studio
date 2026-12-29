@@ -21,3 +21,7 @@ Windows run 52566018410 passed extracted package launch through START_OFC.cmd an
 
 ## 4B Instruct preview (experimental)
 Windows recovery run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52587625862 passed upstream download and real model inference steps. Packaging and extracted launcher verification remain pending at observation time. Do not replace the verified 0.6B preview until the full package gate passes. AVX2, memory capacity and physical device compatibility remain unverified. This is local chat, not integrated agent execution.
+
+
+## Verified 4B Instruct portable preview
+Run 52587625862 completed successfully including extracted launcher inference and upload. Download https://github.com/js775315672-spec/OFC-Studio/actions/runs/52587625862/artifacts/18173560752 ; outer artifact size 2473592838 bytes, SHA256 b9a51c96b0824c9ca27836866a313a7c05014fb50a464e5717a5e606a072d794. Extract outer artifact and inner ZIP, run START_OFC.cmd, open http://127.0.0.1:8080. Physical devices and semantic correctness not validated; artifact retention applies. Preserve 0.6B fallback.
