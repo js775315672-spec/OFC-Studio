@@ -13,3 +13,7 @@ Open http://127.0.0.1:8080 on the PC. Stop with Ctrl+C. This is a local chat pre
 
 ## Verified portable preview
 Run 52565365535 passed packaging, extraction, packaged model SHA256 and actual local inference. Download https://github.com/js775315672-spec/OFC-Studio/actions/runs/52565365535/artifacts/18164065780 (405281647 bytes, outer artifact SHA256 82aa06bb5490a6a8ca4c4e12df42c748d4513d7ce7320975d6de085d0d20c475). Extract the artifact and inner ZIP, then run START_OFC.cmd and open http://127.0.0.1:8080. The launcher itself, disconnected networking, physical PC, Galaxy, and integrated agent remain untested. Actions artifacts expire; this is not a permanent release.
+
+
+## Latest launcher-tested preview
+Windows run 52566018410 passed extracted package launch through START_OFC.cmd and nonempty model response. Preferred artifact: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52566018410/artifacts/18164570747 (405281647 bytes; outer SHA256 55701d110f750a6408160501c96feae1f6ae2c738b6783f4cdc1258f22dd4998). Supersedes previous preview for launcher evidence. Physical PC, offline network isolation, browser interaction, Galaxy and integrated agent remain unverified. Artifact expires.
