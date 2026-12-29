@@ -19,8 +19,8 @@ jobs:
           cmake --build upstream/build --config Release -j 2 --target llama-cli
       - name: Download official Qwen weights
         run: |
-          curl --fail --location --retry 3 -o model.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf
-          sha256sum model.gguf
+          curl --fail --location --retry 3 -o model.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/Qwen3-0.6B-Q4_K_M.gguf
+          echo 'b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e  model.gguf' | sha256sum -c -
       - name: Run real CPU inference
         run: |
           set -o pipefail
