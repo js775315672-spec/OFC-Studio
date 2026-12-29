@@ -118,3 +118,7 @@ Run 52566816633: 2/3 correct; all-pass assertion failed. Same aggregate score as
 2026-12-29T16:48:52.2636722Z CASE: Use Python to find the number of vowels in the lowercase string 'independent'. Return only the integer. RESULT: '4' PASS: True
 2026-12-29T16:48:52.2637741Z TOTAL: 2 / 3
 2026-12-29T16:48:53.3583572Z SHA256 digest of uploaded artifact zip is 0423b2876a68946ee43f0d848ee5b36ce3feac44ae04ab554a582bf99abd165d
+
+
+## 1.7B CodeAgent timeout
+Run 52562148981 completed with exit 124 (720-second timeout); no complete suite score. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52562148981/artifacts/18162908576. Do not treat timeout as measured zero accuracy. 4B Instruct remains a candidate, not a production selection.
