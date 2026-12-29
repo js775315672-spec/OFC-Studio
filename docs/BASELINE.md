@@ -38,3 +38,7 @@ Artifact: https://github.com/js775315672-spec/OFC-Studio/actions/runs/5255495320
 
 ## CodeAgent negative result
 Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52555561537 failed with timeout exit 124 after 300s. Server and smolagents 1.20.0 installation succeeded. Three consecutive code parsing failures: missing required code tags and repetitive numeric output. Step durations 55.01, 67.03, 86.62 seconds. No verified tool execution. Do not claim intelligence improvement. Next isolate decoding/template compatibility and compare larger model under identical conditions. Artifact https://github.com/js775315672-spec/OFC-Studio/actions/runs/52555561537/artifacts/18160885254
+
+
+## Repetition-control positive smoke result
+Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52557202623 succeeded. Same Qwen3 0.6B and CodeAgent task, with repeat_penalty=1.2, repeat_last_n=256, dry_multiplier=0.8. Actual parsed code executed: product = 137 * 249; final_answer(product). Assertion passed: 34113. One step, 33.60s, 1957 input tokens, 335 output tokens. Artifact https://github.com/js775315672-spec/OFC-Studio/actions/runs/52557202623/artifacts/18160197617 SHA256 163112b331ff42b61a75c0f41df5cfa033d1e3f9b597b9e962c61dc81d936f9d. Single task/run only; no generalization or individual parameter causality established. Preserve original failure and repeat on unseen tasks before adoption.
