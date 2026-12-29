@@ -22,10 +22,8 @@ jobs:
           set -euo pipefail
           repo=Qwen/Qwen3-1.7B-GGUF
           filename=Qwen3-1.7B-Q8_0.gguf
-          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
-          jq '{sha, files: [.siblings[]? | {rfilename, lfs}]}' model-metadata.json
-          revision=$(jq -er '.sha | select(. == "90862c4b9d2787eaed51d12237eafdfe7c5f6077")' model-metadata.json)
-          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          revision=90862c4b9d2787eaed51d12237eafdfe7c5f6077
+          expected=061b54daade076b5d3362dac252678d17da8c68f07560be70818cace6590cb1a
           curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
           test "$(head -c 4 model.gguf)" = GGUF
           printf '%s  model.gguf\n' "$expected" | sha256sum -c -
@@ -76,4 +74,3 @@ jobs:
             agent.log
             dependencies.txt
             model.sha256
-            model-metadata.json
