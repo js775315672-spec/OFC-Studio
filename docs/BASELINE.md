@@ -5,7 +5,20 @@ Verified run: https://github.com/js775315672-spec/OFC-Studio/actions/runs/525532
 - Upstream llama.cpp b5092, Qwen3 0.6B Q4_K_M, CPU only, 2 threads.
 - Model size 372.65 MiB; prompt processing 175.64 tokens/s; generation 64.54 tokens/s.
 - 64-token output was truncated inside thinking. Process success is not answer correctness.
-- Run 4 adds upstream llama-bench and artifact retention; results pending.
+- Run 4 completed successfully: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52553772137
+
+CPU: AMD EPYC 7763. Five repeats per condition; values in tokens/s.
+
+| Threads | PP128 | PP512 | TG64 | TG128 |
+|---|---:|---:|---:|---:|
+| 1 | 76.437666 | 67.560600 | 28.495723 | 28.610994 |
+| 2 | 148.940832 | 131.390340 | 49.432602 | 47.450500 |
+| 4 | 164.907022 | 138.851111 | 63.066295 | 61.433380 |
+
+CLI answered 2+2 correctly; total inference 4339.86 ms. /no_think did not suppress thinking in this run. Single arithmetic question is not a general accuracy benchmark.
+
+Raw artifact: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52553772137/artifacts/18156754918
+SHA256: fd3d70695bec9a8b928072c3ff96087789981521846798940d70b705fa968bc7
 
 ## Evaluation protocol
 
