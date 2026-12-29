@@ -1,0 +1,11 @@
+# OFC local preview (experimental)
+
+Reuse the official llama.cpp b5092 Windows CPU release rather than building a new UI. Download the matching Windows CPU archive from https://github.com/ggml-org/llama.cpp/releases/tag/b5092 and extract it. Download the verified Qwen3 0.6B Q4_K_M model from https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/Qwen3-0.6B-Q4_K_M.gguf . Save as model.gguf alongside the executable.
+
+In PowerShell, verify `(Get-FileHash .\model.gguf -Algorithm SHA256).Hash` equals `b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e` (case insensitive). Then run:
+
+```powershell
+.\llama-server.exe -m .\model.gguf -ngl 0 -t 2 -c 2048 --host 127.0.0.1 --port 8080
+```
+
+Open http://127.0.0.1:8080 on the PC. Stop with Ctrl+C. This is a local chat preview, not an integrated agent. Do not expose the server to the internet. Galaxy LAN access is deferred until authentication and firewall behavior are verified. Windows archive availability and execution are not verified here. Linux API inference has passed; embedded UI recovery remains pending. The 0.6B model scored 2/20 on the GSM8K pilot and is not recommended as the final reasoning model.
