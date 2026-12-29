@@ -34,3 +34,7 @@ Windows and Galaxy performance remain unverified.
 ## Local server smoke test
 Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52554953205 passed all steps. Pinned Qwen3 weights verified by SHA256. Loopback health and chat completion succeeded; answer 4 was correct. Prompt 16 tokens, 236.406619 t/s; generation 489 tokens, 7094.041 ms, 68.931093 t/s. Response model metadata defaults to gpt-3.5-turbo despite loading Qwen weights; explicit alias is needed. Excessive reasoning remains unresolved. No agent or device validation yet.
 Artifact: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52554953205/artifacts/18157788557
+
+
+## CodeAgent negative result
+Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52555561537 failed with timeout exit 124 after 300s. Server and smolagents 1.20.0 installation succeeded. Three consecutive code parsing failures: missing required code tags and repetitive numeric output. Step durations 55.01, 67.03, 86.62 seconds. No verified tool execution. Do not claim intelligence improvement. Next isolate decoding/template compatibility and compare larger model under identical conditions. Artifact https://github.com/js775315672-spec/OFC-Studio/actions/runs/52555561537/artifacts/18160885254
