@@ -141,3 +141,7 @@ Run 52586981313 completed: control 2/3, fidelity prompt 2/3; both returned 5 for
 
 ## 4B Instruct IFEval pilot
 Run 52587345854 succeeded: 10 prompts, zero-shot; instruction-level strict and loose 0.9444, prompt-level strict and loose 0.9000 (stderr 0.1000). Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52587345854/artifacts/18174280026. Small pilot only; not directly comparable to the earlier 0.6B three-prompt pilot, not an OFC-vs-base improvement measurement.
+
+
+## Native state input pilot
+Run 52588458845 succeeded: CodeAgent with official additional_args payloads returned 2701, 4, 4 (3/3), versus prior CodeAgent 2/3. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52588458845/artifacts/18174245653. Candidate for structured input handling, not production promotion: only three known tasks, prestructured payloads and changed task wording, no held-out matched comparison or proof of automatic natural-language extraction.
