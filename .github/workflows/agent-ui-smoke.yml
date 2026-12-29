@@ -1,0 +1,64 @@
+name: Local official agent UI smoke
+on:
+  push:
+    paths:
+      - '.github/workflows/agent-ui-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Build upstream llama.cpp
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download official Qwen weights
+        run: |
+          set -euo pipefail
+          repo=unsloth/Qwen3-4B-Instruct-2507-GGUF
+          filename=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
+          revision=$(jq -er '.sha | select(test("^[0-9a-f]{40}$"))' model-metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - name: Install official agent package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install 'smolagents[gradio]==1.20.0' 'openai==3.76.1'
+          .venv/bin/pip freeze > dependencies.txt
+      - name: Verify official Gradio agent UI
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          .venv/bin/python -u - <<'PY' > ui.log 2>&1 &
+          from smolagents import CodeAgent, OpenAIServerModel
+          from smolagents.gradio_ui import GradioUI
+          model = OpenAIServerModel(model_id="qwen3-local", api_base="http://127.0.0.1:8080/v1", api_key="local", temperature=0, max_tokens=1024)
+          agent = CodeAgent(tools=[], model=model, max_steps=3)
+          GradioUI(agent).launch(share=False, server_name="127.0.0.1", server_port=7860)
+          PY
+          ui=$!
+          trap 'kill "$ui" "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:7860/ -o ui.html
+          grep -qi '<html' ui.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-ui-smoke
+          path: |
+            ui.log
+            ui.html
+            server.log
+            dependencies.txt
+            model.sha256
