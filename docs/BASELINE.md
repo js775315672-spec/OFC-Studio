@@ -29,3 +29,8 @@ Use upstream evaluation implementations rather than inventing a scoring engine:
 Compare identical model revision, task split, decoding settings and resource budgets. Record accuracy, latency, token consumption and failures. Report tool-assisted results separately from unaided model results. Do not tune on the held-out test set. Pin upstream revisions and retain licenses before integration.
 
 Windows and Galaxy performance remain unverified.
+
+
+## Local server smoke test
+Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52554953205 passed all steps. Pinned Qwen3 weights verified by SHA256. Loopback health and chat completion succeeded; answer 4 was correct. Prompt 16 tokens, 236.406619 t/s; generation 489 tokens, 7094.041 ms, 68.931093 t/s. Response model metadata defaults to gpt-3.5-turbo despite loading Qwen weights; explicit alias is needed. Excessive reasoning remains unresolved. No agent or device validation yet.
+Artifact: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52554953205/artifacts/18157788557
