@@ -1,0 +1,65 @@
+name: Cached Qwen3 4B agent pilot
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Restore engine binary cache
+        id: engine-cache
+        uses: actions/cache@v4
+        with:
+          path: upstream
+          key: llama-server-b5092-${{ runner.os }}-${{ runner.arch }}-ubuntu-latest-native-off-curl-off-v1
+      - name: Build upstream llama.cpp
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download official Qwen weights
+        run: |
+          curl --fail --location --retry 3 -o model.gguf https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf          sha256sum model.gguf | tee model.sha256
+      - name: Install official agent package
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install 'smolagents==1.20.0' 'openai==3.76.1'
+          .venv/bin/pip freeze > dependencies.txt
+      - name: Test official CodeAgent
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          timeout 720s .venv/bin/python -u - <<'PY' 2>&1 | tee agent.log
+          from smolagents import CodeAgent, OpenAIServerModel
+          model = OpenAIServerModel(model_id="qwen3-local", api_base="http://127.0.0.1:8080/v1", api_key="local", temperature=0, max_tokens=1024, extra_body={"repeat_penalty": 1.2, "repeat_last_n": 256, "dry_multiplier": 0.8})
+          cases = [("Use Python to compute the sum of integers from 1 through 73 inclusive. Return only the integer.", "2701"), ("Use Python to count distinct values in [4, 9, 4, 2, 9, 7, 2]. Return only the integer.", "4"), ("Use Python to find the number of vowels in the lowercase string 'independent'. Return only the integer.", "4")]
+          passed = 0
+          for task, expected in cases:
+              agent = CodeAgent(tools=[], model=model, max_steps=3)
+              try:
+                  result = agent.run(task)
+                  ok = str(result).strip() == expected
+                  print("CASE:", task, "RESULT:", repr(result), "PASS:", ok)
+                  passed += int(ok)
+              except Exception as exc:
+                  print("CASE ERROR:", task, repr(exc))
+          print("TOTAL:", passed, "/", len(cases))
+          assert passed == len(cases)
+          PY
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-4b-cached
+          path: |
+            server.log
+            agent.log
+            dependencies.txt
+            model.sha256
