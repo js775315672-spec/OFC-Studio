@@ -78,3 +78,7 @@ Inspected official llama.cpp b5092 server README https://github.com/ggml-org/lla
 
 ## Structured output observed result
 Run 52561934323: official Qwen3 0.6B weight hash passed, server healthy, schema validation passed, semantic assertion failed. Actual content {"answer": 2} for 2+2; expected 4. Seven generated tokens, 143.078 ms generation. Schema constraints do not establish correctness. Preserve separate metrics; do not promote this configuration as a reasoning improvement. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52561934323/artifacts/18162750780 .
+
+
+## Expanded GSM8K baseline observed
+Run 52561637264 completed successfully: Qwen3 0.6B Q4_K_M, zero-shot, 20 samples, temperature 0, max_gen_toks 512. Flexible exact match 0.10 (2/20), stderr 0.0688; strict match 0.00 (0/20). API evaluation 174 seconds, 8.72 seconds/item. EOS and git metadata warnings remain. Artifact https://github.com/js775315672-spec/OFC-Studio/actions/runs/52561637264/artifacts/18162815980 SHA256 8b70d6d29b28177f1658ea5f9fea1660dee3c659b9f712c2b311408a5c05ea4e. Small subset, not full benchmark. Do not promote 0.6B as primary general reasoning model on this evidence.
