@@ -110,10 +110,16 @@ jobs:
                   print(body)
                   assert "apple,banana,pear,plum" in body, "Expected result missing"
               finally:
+                  print(page.locator("body").inner_text())
                   page.screenshot(path="browser.png", full_page=True)
                   browser.close()
           PY
           cat ui.log
+      - name: Print diagnostic logs even on failure
+        if: always()
+        run: |
+          if test -f ui.log; then cat ui.log; fi
+          if test -f server.log; then tail -n 80 server.log; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
