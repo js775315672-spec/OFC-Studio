@@ -157,3 +157,7 @@ Run 52587926485 succeeded: same 4B Instruct candidate, 20 samples, official GSM8
 
 ## Official agent UI startup recovery
 Run 52590954434 succeeded: llama.cpp local health, smolagents 1.20.0 GradioUI startup on 127.0.0.1:7860, HTTP HTML check. Python 3.11 and Gradio 5.49.1 resolved observed Chatbot type incompatibility and Python 3.14/PyO3 build failure. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52590954434/artifacts/18174800864. Loopback-only, share disabled. No browser task submission, Windows agent UI, Galaxy, offline or execution isolation validation yet. Cache variant remains separate and unverified.
+
+
+## Expanded IFEval and cached UI startup
+Run 52588768251 succeeded on 30 prompts: instruction strict 0.9333, loose 0.9111; prompt strict 0.9000, loose 0.8667. Strict exceeds loose in this observed run; preserve raw results without assuming monotonicity. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52588768251/artifacts/18173194233. Run 52591148800 succeeded on Ubuntu 24.04 with pinned engine verification, local UI startup and cache save (key llama-server-b5092-ubuntu24-x64-native-off-curl-off-v1). Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52591148800/artifacts/18174880868. Cache-hit speedup not yet measured; browser task test pending. Expanded IFEval remains a small subset, not an OFC improvement measurement.
