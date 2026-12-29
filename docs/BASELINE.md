@@ -153,3 +153,7 @@ Run 52589372186 succeeded: six new tasks, alternating arm order, direct natural-
 
 ## GSM8K answer-format instruction pilot
 Run 52587926485 succeeded: same 4B Instruct candidate, 20 samples, official GSM8K scoring; explicit system instruction to end with #### and numeric answer. Flexible exact match 19/20 (0.95, stderr 0.05), strict 9/20 (0.45, stderr 0.1141), versus earlier 15/20 and 0/20. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52587926485/artifacts/18172324567. Reused sample and task-specific instruction; no held-out transfer or general intelligence claim. Strict formatting still fails 11/20. Keep as experimental task-specific configuration.
+
+
+## Official agent UI startup recovery
+Run 52590954434 succeeded: llama.cpp local health, smolagents 1.20.0 GradioUI startup on 127.0.0.1:7860, HTTP HTML check. Python 3.11 and Gradio 5.49.1 resolved observed Chatbot type incompatibility and Python 3.14/PyO3 build failure. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52590954434/artifacts/18174800864. Loopback-only, share disabled. No browser task submission, Windows agent UI, Galaxy, offline or execution isolation validation yet. Cache variant remains separate and unverified.
