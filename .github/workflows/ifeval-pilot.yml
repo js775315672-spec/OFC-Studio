@@ -1,0 +1,50 @@
+name: Official IFEval baseline pilot
+on:
+  push:
+    paths:
+      - '.github/workflows/ifeval-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Build upstream llama.cpp
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download official Qwen weights
+        run: |
+          curl --fail --location --retry 3 -o model.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/8e42d41f70cb6c571f58c3f31bd9287b372d97cc/Qwen3-0.6B-Q4_K_M.gguf
+          echo 'b0638f08417a2d3c8652760462eb5407c6e30173cf9608ad0820757a281eea0e  model.gguf' | sha256sum -c -
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install official evaluation harness
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install 'lm_eval[api]==0.4.8' 'transformers==4.51.3' 'datasets==3.5.0' 'peft==0.15.2' 'accelerate==1.6.0'
+          .venv/bin/pip freeze > dependencies.txt
+      - name: Run official baseline evaluation
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          OPENAI_API_KEY=local timeout 600s .venv/bin/lm_eval --model local-chat-completions --model_args model=qwen3-local,base_url=http://127.0.0.1:8080/v1/chat/completions,num_concurrent=1,max_retries=1,tokenized_requests=False --tasks ifeval --apply_chat_template --num_fewshot 0 --limit 3 --batch_size 1 --gen_kwargs max_gen_toks=1280,temperature=0 --output_path results --log_samples 2>&1 | tee evaluation.log
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ifeval-pilot
+          path: |
+            results
+            server.log
+            evaluation.log
+            dependencies.txt
