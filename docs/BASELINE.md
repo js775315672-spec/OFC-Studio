@@ -145,3 +145,7 @@ Run 52587345854 succeeded: 10 prompts, zero-shot; instruction-level strict and l
 
 ## Native state input pilot
 Run 52588458845 succeeded: CodeAgent with official additional_args payloads returned 2701, 4, 4 (3/3), versus prior CodeAgent 2/3. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52588458845/artifacts/18174245653. Candidate for structured input handling, not production promotion: only three known tasks, prestructured payloads and changed task wording, no held-out matched comparison or proof of automatic natural-language extraction.
+
+
+## New structured-input paired pilot
+Run 52589372186 succeeded: six new tasks, alternating arm order, direct natural-language input 3/6, native additional_args state 6/6. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52589372186/artifacts/18173828876. Prefer native state for already structured inputs in experimental integration. Small hand-authored sample, different input representation and wording, no automatic extraction or general-purpose improvement claim; production promotion requires wider testing.
