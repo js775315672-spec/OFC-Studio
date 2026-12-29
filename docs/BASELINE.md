@@ -185,3 +185,7 @@ Run 52593722021 succeeded: exact final answer 5525 for sum of squares 1..25, one
 
 ## Browser text transformation negative result
 Run 52594036923 failed: model server and Gradio started, but exact final answer apple,banana,pear,plum was not visible within 300 seconds. Failure mechanism unknown; do not classify as semantic error without agent logs. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52594036923/artifacts/18173769981. Commit 2e45fbe85fa4f29399790370b27ca0134d57bbc5 adds failure diagnostics without relaxing acceptance criteria.
+
+
+## Windows real CodeAgent execution
+Run 52595137740 succeeded on Windows runner with Python 3.11.9, upstream llama.cpp b5092, Qwen3 4B Instruct and smolagents 1.20.0. Generated and executed result = 137 * 249; final_answer(result), returned 34113, assertion passed. One step 128.01s, 1955 input and 47 output tokens. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52595137740/artifacts/18176486567 SHA256 13de6d01d7caef9089c9eac40f8dc1288c96240f9b22235d72f695658efc49f8. Windows runner only, not physical user PC, packaged agent, Windows browser UI, offline or secure sandbox verification.
