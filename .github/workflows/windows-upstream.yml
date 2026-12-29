@@ -17,7 +17,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $release = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b5092'
           $release | ConvertTo-Json -Depth 20 | Set-Content release.json
-          $assets = @($release.assets | Where-Object { $_.name -match 'bin-win.*cpu.*x64.*\.zip$' })
+          $assets = @($release.assets | Where-Object { $_.name -eq 'llama-b5092-bin-win-avx2-x64.zip' })
           if ($assets.Count -ne 1) { $release.assets.name; throw 'Expected exactly one Windows x64 CPU archive' }
           Invoke-WebRequest $assets[0].browser_download_url -OutFile upstream.zip
           Get-FileHash upstream.zip -Algorithm SHA256 | Format-List | Out-File archive-hash.txt
