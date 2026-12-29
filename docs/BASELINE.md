@@ -189,3 +189,9 @@ Run 52594036923 failed: model server and Gradio started, but exact final answer 
 
 ## Windows real CodeAgent execution
 Run 52595137740 succeeded on Windows runner with Python 3.11.9, upstream llama.cpp b5092, Qwen3 4B Instruct and smolagents 1.20.0. Generated and executed result = 137 * 249; final_answer(result), returned 34113, assertion passed. One step 128.01s, 1955 input and 47 output tokens. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52595137740/artifacts/18176486567 SHA256 13de6d01d7caef9089c9eac40f8dc1288c96240f9b22235d72f695658efc49f8. Windows runner only, not physical user PC, packaged agent, Windows browser UI, offline or secure sandbox verification.
+
+
+## Windows offline dependencies and browser execution
+Run 52596079847: fresh Python 3.11 venv installed pinned wheels with --no-index, pip check passed, CodeAgent returned 34113 in 120.53s (1955 input, 47 output tokens). Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52596079847/artifacts/18176299416 ; wheelhouse https://github.com/js775315672-spec/OFC-Studio/actions/runs/52596079847/artifacts/18177850412 . Network not physically disabled.
+Run 52596200375: Windows Chromium exact final-answer assertion and Submit enabled assertion passed, 34113 in 107.42s. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52596200375/artifacts/18176422472 .
+Run 52595416770: text task agent log confirms correct apple,banana,pear,plum in 123.62s (1974 input,95 output tokens); browser exact-text assertion failed. Distinguish agent semantic pass from UI gate failure. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52595416770/artifacts/18177340331 . UI rendering/locator root cause not yet established.
