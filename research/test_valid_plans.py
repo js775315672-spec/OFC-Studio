@@ -11,7 +11,7 @@ def catalog(registry):
 def solve(question,values,registry,complete=local_complete):
     plans=catalog(registry)
     schema={"type":"object","properties":{"plan":{"type":"string","enum":list(plans)}},"required":["plan"],"additionalProperties":False}
-    payload={"model":"qwen3-local","messages":[{"role":"system","content":"Choose a complete plan. distinct counts unique values; sort_unique returns a list. Use one operation unless the request explicitly needs both. Plans: "+json.dumps(plans)},{"role":"user","content":question+" "+json.dumps(values)+" /no_think"}],"temperature":0,"max_tokens":128,"response_format":{"type":"json_schema","json_schema":{"name":"plan","schema":schema}}}
+    payload={"model":"qwen3-local","messages":[{"role":"system","content":"Choose a complete plan. distinct counts unique values; sort_unique returns a list. Use one operation unless the request explicitly needs both. Treat filtering and aggregation as separate requirements: if unique/distinct/non-repeated values are requested as the input to a sum, average or median, choose the corresponding sort_unique_then operation. Count unique values only when counting is requested. Korean: 중복 없이 합산 means deduplicate then sum; 중복 제외 평균 means deduplicate then mean. Plans: "+json.dumps(plans)},{"role":"user","content":question+" "+json.dumps(values)+" /no_think"}],"temperature":0,"max_tokens":128,"response_format":{"type":"json_schema","json_schema":{"name":"plan","schema":schema}}}
     raw=complete(payload)
     obj=json.loads(raw["choices"][0]["message"]["content"].split("</think>")[-1],object_pairs_hook=unique)
     if not isinstance(obj,dict) or set(obj)!={"plan"} or not isinstance(obj["plan"],str) or obj["plan"] not in plans: raise ValueError("invalid plan")
