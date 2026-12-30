@@ -1,18 +1,17 @@
 # OFC Studio
 
-Experimental local CPU AI workspace using upstream llama.cpp, Qwen3 4B Instruct, smolagents and Gradio. No paid inference API required.
+Local CPU AI workspace for trusted personal use. Reuse upstream llama.cpp, Qwen3, smolagents and Gradio; no paid inference API.
 
-## Windows preview
-- [Base model package](https://github.com/js775315672-spec/OFC-Studio/actions/runs/52587625862/artifacts/18173560752)
-- [Offline agent dependencies](https://github.com/js775315672-spec/OFC-Studio/actions/runs/52596079847/artifacts/18177850412)
-- [Installation guide](docs/AGENT-ADDON.md)
-- [Agent integration](docs/AGENT-LOCAL.md)
-- [Measured results and failures](docs/BASELINE.md)
+## Download
+- [Latest verified launcher preview](https://github.com/js775315672-spec/OFC-Studio/actions/runs/52660782555/artifacts/18203188496)
+- [Previous verified backup](https://github.com/js775315672-spec/OFC-Studio/actions/runs/52660109546/artifacts/18201954445)
+- [Installation](docs/INTEGRATED-PREVIEW.md)
 
-Windows hosted-runner inference, CodeAgent execution, browser arithmetic task and offline wheel installation passed. Physical PC, Galaxy, disconnected operation and secure isolation remain unverified. Trusted-user preview only; do not expose agent to LAN. Artifacts may expire; no permanent release yet.
+These are temporary Actions artifacts, not permanent releases. Python 3.11 x64 is required. Keep the server on loopback; code execution is not a secure sandbox.
 
-## Integrated preview artifact
-- [Integrated Windows package](https://github.com/js775315672-spec/OFC-Studio/actions/runs/52660109546/artifacts/18201954445)
-- [Installation instructions](docs/INTEGRATED-PREVIEW.md)
+## Evidence and direction
+[Measured results and failures](docs/BASELINE.md) · [Research](docs/RESEARCH.md)
 
-Build run 52660109546 passed actual agent task before and after package relocation, relative hash checks and offline dependency installation. Previous verified backup: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52655559138/artifacts/18201418127. Archive extraction and packaged launcher/UI tests remain pending. Artifact is temporary, not a permanent release.
+Hosted Windows inference, offline wheel installation and relocated agent execution passed. Physical Windows PC, Galaxy, network-disconnected operation and secure isolation remain unverified. Newer archive/browser tests are separate candidates until their runs are verified.
+
+Product goal: one user entrypoint, one local model server, direct inference or upstream agent/tools as appropriate. Prefer official implementations and paper reproduction over custom frameworks. Promote only measured improvements on independent tasks; preserve existing verified builds.
