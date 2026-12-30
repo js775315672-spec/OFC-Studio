@@ -1,4 +1,4 @@
-name: Qwen fresh planning holdout
+name: Qwen semantic planning regression
 on:
   push:
     branches: ['research/absorption']
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: plan-holdout
+          name: semantic-plan-regression
           path: |
             results.json
             server.log
