@@ -29,6 +29,13 @@ jobs:
           if ($LASTEXITCODE -ne 2) { throw "Missing model arguments not rejected" }
           exit 0
       - shell: pwsh
+        run: |
+          python research/ofc_workspace_cli.py --root . --file missing.csv --auto --group "sum"
+          if ($LASTEXITCODE -ne 1) { throw "Conflicting modes not rejected" }
+          python research/ofc_workspace_cli.py --root . --file missing.csv --resume-column speed --auto "sum"
+          if ($LASTEXITCODE -ne 1) { throw "Conflicting recovery modes not rejected" }
+          exit 0
+      - shell: pwsh
         run: Compress-Archive -Path research -DestinationPath OFC-research-preview.zip
       - uses: actions/upload-artifact@v4
         with:
