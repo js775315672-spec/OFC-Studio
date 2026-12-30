@@ -1,6 +1,6 @@
 """Experimental local CLI. Run python research/ofc_cli.py with JSON on stdin."""
 import json,sys
-from test_multidomain import solve
+from unified_runtime import solve
 from test_constrained_runtime import unique
 
 def main(stdin=sys.stdin,stdout=sys.stdout,solver=solve):
