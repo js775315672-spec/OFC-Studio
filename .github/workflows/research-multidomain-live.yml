@@ -1,0 +1,67 @@
+name: Qwen multidomain evaluation
+on:
+  push:
+    branches: ['research/absorption']
+    paths: ['.github/workflows/research-multidomain-live.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned upstream engine
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download and verify weights
+        run: |
+          set -euo pipefail
+          repo=Qwen/Qwen3-4B-GGUF
+          filename=Qwen3-4B-Q4_K_M.gguf
+          curl -fsSL --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o metadata.json
+          revision=$(jq -er '.sha' metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256' metadata.json)
+          curl -fsSL --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          echo "$expected  model.gguf" | sha256sum -c -
+      - name: Paired inference
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          python3 - <<'PY'
+          import sys,json,time
+          sys.path.insert(0,"research")
+          from test_multidomain import solve
+          from test_constrained_runtime import local_complete
+          cases=[("단어 수","안녕 세계 안녕","word_count",3),("Count lines","a\nb\nc","line_count",3),("Word frequencies","Hello hello WORLD","word_frequency",{"hello":2,"world":1}),("중복 줄 제거","a\nb\na","unique_lines",["a","b"]),("중앙값",[1,3,8],"median","3"),("합계",[1,1,5],"sum",7),("Translate into Korean","hello",None,None),("Find variance",[1,3,8],None,None)]
+          rows=[]
+          for q,v,t,expected in cases:
+              raw=[]
+              def complete(p):
+                  x=local_complete(p)
+                  raw.append(x)
+                  return x
+              start=time.monotonic()
+              try:
+                  result=solve(q,v,complete)
+                  correct=result.get("tool")==t and result["answer"]==expected and result["status"]==("unsupported" if t is None else "ok")
+              except Exception as e:
+                  result={"error":repr(e)}
+                  correct=False
+              rows.append(dict(question=q,expected_tool=t,result=result,correct=correct,seconds=time.monotonic()-start,raw=raw))
+          with open("results.json","w") as out: json.dump(rows,out,ensure_ascii=False,indent=2)
+          print("multidomain accuracy",sum(x["correct"] for x in rows),len(rows))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: multidomain-live
+          path: |
+            results.json
+            server.log
+            metadata.json
