@@ -211,3 +211,7 @@ Run 52653194137: direct strict 0/3, manually assessed semantic 2/3; agent strict
 
 ## Independent direct-agent pilot
 Run 52653461229: direct strict 1/3, manually assessed semantic 3/3; agent strict 3/3. Direct seconds 9.9590,59.0427,1.5980; agent 116.5527,13.1289,114.3679. Combined six-task strict direct 1/6 vs agent 6/6; semantic direct 5/6 vs agent 6/6. Combined means direct 20.7292s, agent 86.2104s. Small authored tasks, unequal total budgets and possible cache effects. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52653461229/artifacts/18200852945 .
+
+
+## Direct format instruction pilot
+Run 52654370381: direct strict 0/3, semantic 2/3, mean 21.6037s; format instruction strict and semantic 1/3, mean 2.5014s. Format answers 34113, 21025, blue,green,red. Reject promotion: faster but worse semantic accuracy. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52654370381/artifacts/18200249561 . Independent format trial pending.
