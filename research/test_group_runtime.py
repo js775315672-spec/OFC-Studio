@@ -7,6 +7,7 @@ def solve(root,name,question,complete=local_complete):
     cols=profile(root,name)["columns"]
     plans={}
     for g in cols:
+        if cols[g]!="text": continue
         for v in cols:
             if g==v: continue
             for op in ("sum","mean","count"):
@@ -15,7 +16,7 @@ def solve(root,name,question,complete=local_complete):
                 if len(plans)>512: raise ValueError("too many candidate plans")
     if not plans: return {"status":"unsupported","answer":None}
     schema={"type":"object","properties":{"plan":{"type":"string","enum":list(plans)+["unsupported"]}},"required":["plan"],"additionalProperties":False}
-    payload={"model":"qwen3-local","messages":[{"role":"system","content":"Select exact group column, value column and operation. Reject ambiguity or unsupported requests. Plans: "+json.dumps(plans,ensure_ascii=False)},{"role":"user","content":question+" /no_think"}],"temperature":0,"max_tokens":128,"response_format":{"type":"json_schema","json_schema":{"name":"group_plan","schema":schema}}}
+    payload={"model":"qwen3-local","messages":[{"role":"system","content":"Select exact categorical group column, value column and operation. Group is the category after by/per/each or before 별; value is the quantity being aggregated. Korean 운동별 반복 횟수 means group by exercise, aggregate repetitions. Reject ambiguity or unsupported requests. Plans: "+json.dumps(plans,ensure_ascii=False)},{"role":"user","content":question+" /no_think"}],"temperature":0,"max_tokens":128,"response_format":{"type":"json_schema","json_schema":{"name":"group_plan","schema":schema}}}
     obj=json.loads(complete(payload)["choices"][0]["message"]["content"].split("</think>")[-1],object_pairs_hook=unique)
     if not isinstance(obj,dict) or set(obj)!={"plan"} or obj["plan"] not in schema["properties"]["plan"]["enum"]: raise ValueError("invalid group plan")
     if obj["plan"]=="unsupported": return {"status":"unsupported","answer":None}
