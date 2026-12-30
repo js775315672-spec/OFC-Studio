@@ -1,4 +1,5 @@
 import argparse,json,sys
+from test_csv_dispatch import solve as dispatch_csv
 from test_auto_csv import auto_analyze
 from test_csv_resume import resume
 from test_group_runtime import solve as group_analyze
@@ -10,6 +11,7 @@ def main(argv=None):
     p.add_argument("--root",required=True)
     p.add_argument("--file",required=True)
     p.add_argument("--column")
+    p.add_argument("--smart",action="store_true",help="automatically select CSV analysis type")
     p.add_argument("--resume-column",help="resolve an ambiguous numeric column without repeating selection")
     p.add_argument("--group",action="store_true",help="AI grouped CSV analysis")
     p.add_argument("--auto",action="store_true",help="select numeric CSV column automatically")
@@ -17,6 +19,10 @@ def main(argv=None):
     p.add_argument("request")
     a=p.parse_args(argv)
     try:
+        if a.smart:
+            if a.group or a.auto or a.column is not None or a.decimal or a.resume_column is not None: raise ValueError("--smart conflicts with other modes")
+            print(json.dumps(dispatch_csv(a.root,a.file,a.request),ensure_ascii=False))
+            return 0
         if a.resume_column is not None:
             if a.group or a.auto or a.column is not None or a.decimal: raise ValueError("--resume-column conflicts with other modes")
             print(json.dumps(resume(a.root,a.file,a.request,a.resume_column),ensure_ascii=False))
