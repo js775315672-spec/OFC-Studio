@@ -12,10 +12,12 @@ jobs:
     timeout-minutes: 55
     steps:
       - name: Discover and download upstream release
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $release = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b5092'
+          $release = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b5092' -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
           $release | ConvertTo-Json -Depth 20 | Set-Content release.json
           $assets = @($release.assets | Where-Object { $_.name -eq 'llama-b5092-bin-win-avx2-x64.zip' })
           if ($assets.Count -ne 1) { $release.assets.name; throw 'Expected exactly one Windows x64 CPU archive' }
@@ -93,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: windows-integrated-preview
+          name: windows-integrated-evidence
           path: |
             agent.log
             agent-server.stdout.log
