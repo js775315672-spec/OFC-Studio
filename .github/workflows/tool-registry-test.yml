@@ -1,0 +1,27 @@
+name: Tool registry tests
+on:
+  push:
+    paths:
+      - '.github/workflows/tool-registry-test.yml'
+      - 'experiments/tool_registry.py'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          from experiments.tool_registry import execute
+          assert execute('calculate',{'expression':'137*249'})=='34113'
+          assert execute('calculate',{'expression':'1/3+1/6'})=='1/2'
+          assert execute('csv_aggregate',{'data':'x\n1\n2\n','column':'x','operation':'mean'})=='3/2'
+          for name,args in [('shell',{}),('calculate',{}),('calculate',{'expression':True}),('calculate',{'expression':'__import__("os")'}),('csv_aggregate',{'data':'x\n1\n','column':'x','operation':'delete'}),('calculate',[])]:
+              try:
+                  execute(name,args)
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError(name)
+          print('9 cases passed')
+          PY
