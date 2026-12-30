@@ -18,3 +18,10 @@ class Tests(unittest.TestCase):
             self.assertEqual(analyze(d,"data.csv","value","unique total",lambda _:{"choices":[{"message":{"content":json.dumps({"plan":"sort_unique_then_sum"})}}]})["answer"],600)
             self.assertEqual(p.read_text(encoding="utf-8"),original)
             with self.assertRaises(ValueError): analyze(d,"data.csv","missing","total",lambda _:self.fail("unexpected inference"))
+
+    def test_decimal_analysis(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=pathlib.Path(d)/"decimal.csv"
+            p.write_text("value\n0.1\n0.2\n",encoding="utf-8")
+            result=analyze(d,"decimal.csv","value","sum",lambda _:{"choices":[{"message":{"content":json.dumps({"tool":"sum"})}}]},decimal=True)
+            self.assertEqual(result["answer"],"3/10")
