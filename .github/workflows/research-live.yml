@@ -1,0 +1,61 @@
+name: Real Qwen tool selection pilot
+on:
+  push:
+    branches: ['research/absorption']
+    paths: ['.github/workflows/research-live.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Build pinned upstream engine
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download and verify weights
+        run: |
+          set -euo pipefail
+          repo=Qwen/Qwen3-4B-GGUF
+          filename=Qwen3-4B-Q4_K_M.gguf
+          curl -fsSL --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o metadata.json
+          revision=$(jq -er '.sha' metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256' metadata.json)
+          curl -fsSL --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          echo "$expected  model.gguf" | sha256sum -c -
+      - name: Paired inference
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          python3 - <<'PY'
+          import json, urllib.request, time
+          cases=[("How many different numbers are present?",[4,9,4,2,9,7,2],"distinct"),("Add every entry.",[8,-3,7],"sum"),("How many unique values?",[1,1,3,5],"distinct"),("What is the total?",[11,2,-4],"sum")]
+          rows=[]
+          for i,(q,data,tool) in enumerate(cases):
+              expected=len(set(data)) if tool=="distinct" else sum(data)
+              for arm in (["direct","tool"] if i%2==0 else ["tool","direct"]):
+                  instruction="Return only the integer answer." if arm=="direct" else "Select sum or distinct. Return only the tool name, without calculating."
+                  payload=dict(model="qwen3-local",messages=[dict(role="user",content=instruction+" "+q+" "+json.dumps(data)+" /no_think")],temperature=0,max_tokens=512)
+                  start=time.monotonic()
+                  req=urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"})
+                  with urllib.request.urlopen(req,timeout=240) as response: raw=json.load(response)
+                  content=raw["choices"][0]["message"]["content"] or ""
+                  answer=content.split("</think>")[-1].strip()
+                  result=answer if arm=="direct" else str(sum(data)) if answer=="sum" else str(len(set(data))) if answer=="distinct" else None
+                  rows.append(dict(case=i,arm=arm,expected=expected,correct=result==str(expected),raw=raw,seconds=time.monotonic()-start))
+                  with open("results.json","w") as f: json.dump(rows,f,indent=2)
+          print({arm:sum(r["correct"] for r in rows if r["arm"]==arm) for arm in ["direct","tool"]})
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paired-tool-pilot
+          path: |
+            results.json
+            server.log
+            metadata.json
