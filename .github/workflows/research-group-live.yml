@@ -1,4 +1,4 @@
-name: OFC grouped CSV evaluation
+name: OFC categorical grouping regression
 on:
   push:
     branches: ['research/absorption']
