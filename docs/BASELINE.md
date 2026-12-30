@@ -219,3 +219,7 @@ Run 52654370381: direct strict 0/3, semantic 2/3, mean 21.6037s; format instruct
 
 ## Independent direct format instruction trial
 Run 52654566128: direct strict 1/3 semantic 3/3; format strict and semantic 2/3. Direct seconds 10.1268,60.9994,1.7888; format 2.6523,1.4890,3.0260. Combined six-task semantic direct 5/6 vs format 3/6; strict direct 1/6 vs format 3/6. Mean direct 22.9544s vs format 2.4452s. Reject default promotion despite latency gain. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52654566128/artifacts/18200023296 .
+
+
+## Reasoning-preserving delimiter paired trials
+Runs 52654889157 and 52655094119: direct exact 1/6 semantic 5/6; delimiter exact and semantic 6/6. Direct seconds 25.1030,25.7838,2.3069,4.8764,27.4601,1.0631; delimiter 27.3904,26.3331,19.1538,6.1159,29.3273,7.3447. Candidate eligible for larger evaluation, not general default promotion: six authored tasks reused from earlier trials, different run environments versus CodeAgent. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52655094119/artifacts/18200492758 .
