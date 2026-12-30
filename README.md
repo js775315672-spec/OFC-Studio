@@ -10,3 +10,9 @@ Experimental local CPU AI workspace using upstream llama.cpp, Qwen3 4B Instruct,
 - [Measured results and failures](docs/BASELINE.md)
 
 Windows hosted-runner inference, CodeAgent execution, browser arithmetic task and offline wheel installation passed. Physical PC, Galaxy, disconnected operation and secure isolation remain unverified. Trusted-user preview only; do not expose agent to LAN. Artifacts may expire; no permanent release yet.
+
+## Integrated preview artifact
+- [Integrated Windows package](https://github.com/js775315672-spec/OFC-Studio/actions/runs/52654687616/artifacts/18201850452)
+- [Installation instructions](docs/INTEGRATED-PREVIEW.md)
+
+Build run 52654687616 passed actual agent answer 34113 and package assembly. Extracted-package end-to-end installation remains unverified. Artifact is temporary, not a permanent release.
