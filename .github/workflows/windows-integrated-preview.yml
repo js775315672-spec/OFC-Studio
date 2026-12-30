@@ -185,8 +185,19 @@ jobs:
             } finally { if (!$p.HasExited) { taskkill.exe /PID $p.Id /T /F } }
             Remove-Item .venv -Recurse -Force
           } finally { Pop-Location }
+          New-Item -ItemType Directory -Path browser-evidence -Force | Out-Null
+          Copy-Item relocated/relocated-*.log, relocated/relocated-ui.html, relocated/relocated-browser.png -Destination browser-evidence
           Remove-Item relocated -Recurse -Force
           Get-FileHash OFC-Integrated-Preview.zip -Algorithm SHA256 | Format-List | Out-File package-hash.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: packaged-browser-evidence
+          path: |
+            browser-evidence/
+            relocated/relocated-*.log
+            relocated/relocated-browser.png
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: windows-integrated-preview
