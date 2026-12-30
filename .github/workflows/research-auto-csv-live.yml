@@ -1,0 +1,58 @@
+name: OFC automatic CSV evaluation
+on:
+  push:
+    branches: ['research/absorption']
+    paths: ['.github/workflows/research-auto-csv-live.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned upstream engine
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Download and verify weights
+        run: |
+          set -euo pipefail
+          repo=Qwen/Qwen3-4B-GGUF
+          filename=Qwen3-4B-Q4_K_M.gguf
+          curl -fsSL --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o metadata.json
+          revision=$(jq -er '.sha' metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256' metadata.json)
+          curl -fsSL --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          echo "$expected  model.gguf" | sha256sum -c -
+      - name: Paired inference
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          python3 - <<'PY'
+          import subprocess,json,tempfile,pathlib
+          rows=[]
+          with tempfile.TemporaryDirectory() as d:
+              pathlib.Path(d,"training.csv").write_text("reps,speed\n5,0.1\n6,0.2\n",encoding="utf-8")
+              cases=[("average speed","speed","3/20"),("반복 횟수 합계","reps",11),("maximum speed","speed","1/5"),("sum",None,None)]
+              for question,column,answer in cases:
+                  p=subprocess.run(["python3","research/ofc_workspace_cli.py","--root",d,"--file","training.csv","--auto",question],capture_output=True,text=True,timeout=180)
+                  result=json.loads(p.stdout)
+                  correct=p.returncode==0 and result.get("column")==column and result.get("answer")==answer and result.get("status")==("ok" if column else "unsupported")
+                  rows.append({"question":question,"result":result,"correct":correct})
+          pathlib.Path("results.json").write_text(json.dumps(rows,ensure_ascii=False),encoding="utf-8")
+          print("auto CSV accuracy",sum(r["correct"] for r in rows),len(rows))
+          assert all(r["correct"] for r in rows),rows
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: auto-csv-live
+          path: |
+            results.json
+            server.log
+            metadata.json
