@@ -152,6 +152,11 @@ jobs:
               if ($LASTEXITCODE -ne 0) { throw 'Relocated health failed' }
               .venv/Scripts/smolagent.exe "Use Python to compute 137 * 249. Return only the integer." --model-type OpenAIServerModel --model-id qwen3-local --api-base http://127.0.0.1:8080/v1 --api-key local --tools 2>&1 | Tee-Object relocated-agent.log
               if ($LASTEXITCODE -ne 0 -or !(Select-String -Path relocated-agent.log -Pattern 'Final answer:.*34113' -Quiet)) { throw 'Relocated CLI task failed' }
+              $ui = Start-Process -FilePath 'cmd.exe' -WorkingDirectory (Get-Location).Path -ArgumentList '/c START_AGENT_UI.cmd' -PassThru -RedirectStandardOutput relocated-ui.stdout.log -RedirectStandardError relocated-ui.stderr.log
+              try {
+                curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:7860/ -o relocated-ui.html
+                if ($LASTEXITCODE -ne 0 -or !(Select-String -Path relocated-ui.html -Pattern 'gradio' -Quiet)) { throw 'Packaged agent UI failed' }
+              } finally { if (!$ui.HasExited) { taskkill.exe /PID $ui.Id /T /F } }
             } finally { if (!$p.HasExited) { taskkill.exe /PID $p.Id /T /F } }
             Remove-Item .venv -Recurse -Force
           } finally { Pop-Location }
