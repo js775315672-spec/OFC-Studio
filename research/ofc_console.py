@@ -1,6 +1,6 @@
 import json,sys
 from test_request_parser import parse
-from test_multidomain import solve
+from unified_runtime import solve
 
 def run(stdin=sys.stdin,stdout=sys.stdout,solver=solve):
     for line in stdin:
