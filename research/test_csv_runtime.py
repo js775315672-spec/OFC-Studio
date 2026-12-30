@@ -13,7 +13,8 @@ class Tests(unittest.TestCase):
             original="item,value\na,100\nb,200\nc,300\nd,200\n"
             p.write_text(original,encoding="utf-8")
             def complete(payload):
-                return {"choices":[{"message":{"content":json.dumps({"tool":"sum"})}}]}
+                return {"choices":[{"message":{"content":json.dumps({"plan":"sum"})}}]}
             self.assertEqual(analyze(d,"data.csv","value","total",complete)["answer"],800)
+            self.assertEqual(analyze(d,"data.csv","value","unique total",lambda _:{"choices":[{"message":{"content":json.dumps({"plan":"sort_unique_then_sum"})}}]})["answer"],600)
             self.assertEqual(p.read_text(encoding="utf-8"),original)
             with self.assertRaises(ValueError): analyze(d,"data.csv","missing","total",lambda _:self.fail("unexpected inference"))
