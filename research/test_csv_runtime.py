@@ -1,6 +1,6 @@
 import json,tempfile,pathlib,unittest
 from test_csv_input import column
-from test_multidomain import solve
+from unified_runtime import solve
 from test_constrained_runtime import local_complete
 
 def analyze(root,name,key,question,complete=local_complete):
