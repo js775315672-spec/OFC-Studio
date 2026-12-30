@@ -7,10 +7,12 @@ def main(argv=None):
     p.add_argument("--root",required=True)
     p.add_argument("--file",required=True)
     p.add_argument("--column")
+    p.add_argument("--decimal",action="store_true",help="exact decimal CSV arithmetic")
     p.add_argument("request")
     a=p.parse_args(argv)
     try:
-        result=csv_analyze(a.root,a.file,a.column,a.request) if a.column is not None else text_analyze(a.root,a.file,a.request)
+        if a.decimal and a.column is None: raise ValueError("--decimal requires --column")
+        result=csv_analyze(a.root,a.file,a.column,a.request,decimal=a.decimal) if a.column is not None else text_analyze(a.root,a.file,a.request)
         print(json.dumps(result,ensure_ascii=False))
         return 0
     except Exception as e:
