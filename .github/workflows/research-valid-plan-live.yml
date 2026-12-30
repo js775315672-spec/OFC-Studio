@@ -2,7 +2,7 @@ name: Qwen valid plan evaluation
 on:
   push:
     branches: ['research/absorption']
-    paths: ['.github/workflows/research-valid-valid-plan-live.yml']
+    paths: ['.github/workflows/research-valid-plan-live.yml']
 permissions:
   contents: read
 jobs:
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: plan-live
+          name: valid-plan-live
           path: |
             results.json
             server.log
