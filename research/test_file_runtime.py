@@ -1,6 +1,6 @@
 import pathlib,tempfile,unittest,json
 from test_workspace import read_text
-from test_multidomain import solve
+from unified_runtime import solve
 from test_constrained_runtime import local_complete
 
 def analyze(root,name,question,complete=local_complete):
