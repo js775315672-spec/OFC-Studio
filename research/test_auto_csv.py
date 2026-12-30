@@ -10,14 +10,14 @@ def auto_analyze(root,name,question,complete=local_complete):
     # A bare aggregation does not identify a column in a multi-column table.
     normalized=unicodedata.normalize("NFKC",question).casefold().strip().rstrip("?! .")
     if len(cols)>1 and re.fullmatch(r"(?:sum|total|mean|average|min|max|minimum|maximum|count|합계|합산|평균|최댓값|최솟값|개수)(?: 계산| 구해 줘)?",normalized):
-        return {"status":"unsupported","answer":None}
+        return {"status":"unsupported","answer":None,"reason":"ambiguous_column","candidates":list(cols)}
     # Index choices avoid collisions with actual header names.
     names=list(cols)
     schema={"type":"object","properties":{"column":{"type":"string","enum":[str(i) for i in range(len(names))]+["unsupported"]}},"required":["column"],"additionalProperties":False}
     payload={"model":"qwen3-local","messages":[{"role":"system","content":"Choose exactly one numeric column explicitly named or semantically identified by the request. Never default to the first column. A bare operation with multiple numeric columns is unsupported. Reject ambiguity or multiple columns needed. Columns: "+json.dumps(dict(enumerate(names)),ensure_ascii=False)},{"role":"user","content":question+" /no_think"}],"temperature":0,"max_tokens":128,"response_format":{"type":"json_schema","json_schema":{"name":"column","schema":schema}}}
     obj=json.loads(complete(payload)["choices"][0]["message"]["content"].split("</think>")[-1],object_pairs_hook=unique)
     if not isinstance(obj,dict) or set(obj)!={"column"} or obj["column"] not in schema["properties"]["column"]["enum"]: raise ValueError("invalid column selection")
-    if obj["column"]=="unsupported": return {"status":"unsupported","answer":None}
+    if obj["column"]=="unsupported": return {"status":"unsupported","answer":None,"reason":"unresolved_column","candidates":list(cols)}
     key=names[int(obj["column"])]
     return {"column":key,**analyze(root,name,key,question,complete,decimal=cols[key]=="decimal")}
 
