@@ -1,0 +1,94 @@
+name: Unified tool schema
+on:
+  push:
+    paths:
+      - '.github/workflows/unified-tool-schema.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: engine-cache
+        with:
+          path: upstream
+          key: llama-server-b5092-ubuntu24-x64-native-off-curl-off-v1
+      - name: Build upstream llama.cpp
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Verify engine
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = d3bd7193ba66c15963fd1c59448f22019a8caf6e
+          upstream/build/bin/llama-server --version
+      - uses: actions/cache@v4
+        with:
+          path: model.gguf
+          key: qwen3-4b-instruct-2507-q4km-ui-v1
+      - name: Download or verify official Qwen weights
+        run: |
+          set -euo pipefail
+          repo=unsloth/Qwen3-4B-Instruct-2507-GGUF
+          filename=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
+          revision=$(jq -er '.sha | select(test("^[0-9a-f]{40}$"))' model-metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          if ! printf '%s  model.gguf\n' "$expected" | sha256sum -c -; then
+            echo "MODEL_CACHE_MISS: downloading verified revision"
+            curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          else
+            echo "MODEL_CACHE_HIT: verified weights reused"
+          fi
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - name: Verify actual local inference
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          curl --fail http://127.0.0.1:8080/v1/models | jq -e '.data | any(.id == "qwen3-local")'
+          python3 - <<'PY'
+          import json, urllib.request
+          from experiments.tool_registry import execute
+          cases=[("137 곱하기 249","calculate","34113"),("1/3 더하기 1/6","calculate","1/2"),("x 열 평균: CSV 데이터 x, 다음 행 2, 다음 행 4","csv_aggregate","3"),("하늘은 보통 무슨 색인가?","direct",None)]
+          records=[]
+          for question, expected_tool, expected in cases:
+              payload={"model":"qwen3-local","temperature":0,"max_tokens":256,"messages":[{"role":"system","content":"Return only JSON with name and arguments. Tools: calculate(expression string), csv_aggregate(data CSV string, column string, operation sum/mean/min/max), direct(answer string). Choose the correct tool; do not calculate yourself. CSV rows must be separated by newline characters, not commas."},{"role":"user","content":question}]}
+              string={"type":"string"}
+              def obj(properties):
+                  return {"type":"object","properties":properties,"required":list(properties),"additionalProperties":False}
+              payload["json_schema"]={"oneOf":[obj({"name":{"const":name},"arguments":obj(args)}) for name,args in [("calculate",{"expression":string}),("csv_aggregate",{"data":string,"column":string,"operation":{"enum":["sum","mean","min","max"]}}),("direct",{"answer":string})]]}
+              req=urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",json.dumps(payload).encode(),{"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=180) as response:
+                  raw=json.load(response)["choices"][0]["message"]["content"].strip()
+              try:
+                  call=json.loads(raw)
+                  name=call["name"]
+                  result=call["arguments"]["answer"] if name=="direct" else execute(name,call["arguments"])
+                  ok=name==expected_tool and (result==expected if expected is not None else ("파란" in result or "blue" in result.lower()))
+              except Exception as e:
+                  result=str(e)
+                  ok=False
+              records.append({"question":question,"raw":raw,"result":result,"passed":ok})
+          print(json.dumps(records,ensure_ascii=False))
+          with open("routing.json","w") as f: json.dump(records,f,ensure_ascii=False)
+          assert all(r["passed"] for r in records)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unified-tool-schema
+          path: |
+            server.log
+            routing.json
+            model.sha256
