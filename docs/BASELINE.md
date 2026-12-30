@@ -215,3 +215,7 @@ Run 52653461229: direct strict 1/3, manually assessed semantic 3/3; agent strict
 
 ## Direct format instruction pilot
 Run 52654370381: direct strict 0/3, semantic 2/3, mean 21.6037s; format instruction strict and semantic 1/3, mean 2.5014s. Format answers 34113, 21025, blue,green,red. Reject promotion: faster but worse semantic accuracy. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52654370381/artifacts/18200249561 . Independent format trial pending.
+
+
+## Independent direct format instruction trial
+Run 52654566128: direct strict 1/3 semantic 3/3; format strict and semantic 2/3. Direct seconds 10.1268,60.9994,1.7888; format 2.6523,1.4890,3.0260. Combined six-task semantic direct 5/6 vs format 3/6; strict direct 1/6 vs format 3/6. Mean direct 22.9544s vs format 2.4452s. Reject default promotion despite latency gain. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52654566128/artifacts/18200023296 .
