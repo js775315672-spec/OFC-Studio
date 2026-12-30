@@ -116,8 +116,30 @@ jobs:
           New-Item -ItemType Directory -Path preview | Out-Null
           Copy-Item engine, wheelhouse -Destination preview -Recurse
           Copy-Item model.gguf, model.sha256, model-metadata.json, dependencies.txt, release.json, archive-hash.txt -Destination preview
-          Get-ChildItem preview -Recurse -File | Get-FileHash -Algorithm SHA256 | Export-Csv preview-manifest.csv -NoTypeInformation
+          $root = (Resolve-Path preview).Path
+          Get-ChildItem preview -Recurse -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash,@{Name='Path';Expression={[IO.Path]::GetRelativePath($root,$_.Path)}} | Export-Csv preview-manifest.csv -NoTypeInformation
           Copy-Item preview-manifest.csv preview
+      - name: Verify relocated package and offline install
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Move-Item preview relocated
+          Push-Location relocated
+          try {
+            foreach ($entry in (Import-Csv preview-manifest.csv)) {
+              if ((Get-FileHash -LiteralPath $entry.Path -Algorithm SHA256).Hash -ne $entry.Hash) { throw "Hash mismatch: $($entry.Path)" }
+            }
+            python -m venv .venv
+            .venv/Scripts/python.exe -m pip install --no-index --find-links wheelhouse -r dependencies.txt
+            if ($LASTEXITCODE -ne 0) { throw 'Relocated offline install failed' }
+            .venv/Scripts/python.exe -m pip check
+            if ($LASTEXITCODE -ne 0) { throw 'Dependency check failed' }
+            $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
+            & $exe.FullName --version
+            if ($LASTEXITCODE -ne 0) { throw 'Relocated engine failed' }
+            Remove-Item .venv -Recurse -Force
+          } finally { Pop-Location }
+          Move-Item relocated preview
       - uses: actions/upload-artifact@v4
         with:
           name: windows-integrated-preview
