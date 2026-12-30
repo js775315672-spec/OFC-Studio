@@ -134,7 +134,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Move-Item preview relocated
+          tar.exe -a -cf OFC-Integrated-Preview.zip -C preview .
+          if ($LASTEXITCODE -ne 0) { throw 'Archive creation failed' }
+          New-Item -ItemType Directory relocated | Out-Null
+          tar.exe -xf OFC-Integrated-Preview.zip -C relocated
+          if ($LASTEXITCODE -ne 0) { throw 'Archive extraction failed' }
           Push-Location relocated
           try {
             foreach ($entry in (Import-Csv preview-manifest.csv)) {
@@ -181,9 +185,12 @@ jobs:
             } finally { if (!$p.HasExited) { taskkill.exe /PID $p.Id /T /F } }
             Remove-Item .venv -Recurse -Force
           } finally { Pop-Location }
-          Move-Item relocated preview
+          Remove-Item relocated -Recurse -Force
+          Get-FileHash OFC-Integrated-Preview.zip -Algorithm SHA256 | Format-List | Out-File package-hash.txt
       - uses: actions/upload-artifact@v4
         with:
           name: windows-integrated-preview
-          path: preview/
+          path: |
+            OFC-Integrated-Preview.zip
+            package-hash.txt
           compression-level: 0
