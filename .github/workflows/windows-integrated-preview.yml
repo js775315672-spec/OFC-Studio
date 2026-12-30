@@ -137,6 +137,13 @@ jobs:
             $exe = Get-ChildItem engine -Recurse -Filter llama-server.exe | Select-Object -First 1
             & $exe.FullName --version
             if ($LASTEXITCODE -ne 0) { throw 'Relocated engine failed' }
+            $p = Start-Process -FilePath $exe.FullName -ArgumentList '-m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local' -PassThru -RedirectStandardOutput relocated-server.stdout.log -RedirectStandardError relocated-server.stderr.log
+            try {
+              curl.exe --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+              if ($LASTEXITCODE -ne 0) { throw 'Relocated health failed' }
+              .venv/Scripts/smolagent.exe "Use Python to compute 137 * 249. Return only the integer." --model-type OpenAIServerModel --model-id qwen3-local --api-base http://127.0.0.1:8080/v1 --api-key local --tools 2>&1 | Tee-Object relocated-agent.log
+              if ($LASTEXITCODE -ne 0 -or !(Select-String -Path relocated-agent.log -Pattern 'Final answer:.*34113' -Quiet)) { throw 'Relocated CLI task failed' }
+            } finally { if (!$p.HasExited) { Stop-Process -Id $p.Id -Force } }
             Remove-Item .venv -Recurse -Force
           } finally { Pop-Location }
           Move-Item relocated preview
