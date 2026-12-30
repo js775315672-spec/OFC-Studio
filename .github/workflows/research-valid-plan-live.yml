@@ -1,4 +1,4 @@
-name: Qwen valid plan evaluation
+name: Qwen canonical plan regression evaluation
 on:
   push:
     branches: ['research/absorption']
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: valid-plan-live
+          name: canonical-plan-live
           path: |
             results.json
             server.log
