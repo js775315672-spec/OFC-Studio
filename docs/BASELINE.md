@@ -199,3 +199,7 @@ Run 52595416770: text task agent log confirms correct apple,banana,pear,plum in 
 
 ## Text UI retry and frequency task
 Run 52597275036: agent log exact answer apple,banana,pear,plum, 125.03s; standalone text locator still failed. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52597275036/artifacts/18177895777 . Run 52597370922: agent log exact answer 2,1,3, 124.71s; browser gate failed. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52597370922/artifacts/18177922179 . Do not promote browser string handling until rendered output is independently verified.
+
+
+## Rendered text UI recovery
+Run 52653558653 completed successfully after changing the assertion to visible body inner text with the final-answer prefix. Exact result apple,banana,pear,plum and enabled Submit gate passed. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52653558653/artifacts/18199444151 . This is a UI verification repair, not a model intelligence improvement.
