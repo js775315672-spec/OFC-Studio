@@ -1,0 +1,86 @@
+name: Official GSM8K paired reasoning protocol
+on:
+  push:
+    paths:
+      - '.github/workflows/delimiter-gsm8k-paired.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/cache@v4
+        id: engine-cache
+        with:
+          path: upstream
+          key: llama-server-b5092-ubuntu24-x64-native-off-curl-off-v1
+      - name: Build upstream llama.cpp
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Verify engine
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = d3bd7193ba66c15963fd1c59448f22019a8caf6e
+          upstream/build/bin/llama-server --version
+      - uses: actions/cache@v4
+        with:
+          path: model.gguf
+          key: qwen3-4b-instruct-2507-q4km-ui-v1
+      - name: Download or verify official Qwen weights
+        run: |
+          set -euo pipefail
+          repo=unsloth/Qwen3-4B-Instruct-2507-GGUF
+          filename=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
+          revision=$(jq -er '.sha | select(test("^[0-9a-f]{40}$"))' model-metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          if ! printf '%s  model.gguf\n' "$expected" | sha256sum -c -; then
+            echo "MODEL_CACHE_MISS: downloading verified revision"
+            curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          else
+            echo "MODEL_CACHE_HIT: verified weights reused"
+          fi
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/ms-playwright
+          key: ofc-ui-python311-gradio5491-smol120-playwright151-ubuntu24-v1
+      - name: Install official evaluation harness
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
+          .venv/bin/pip install 'lm_eval[api]==0.4.8' 'transformers==4.51.3' 'datasets==3.5.0' 'peft==0.15.2' 'accelerate==1.6.0'
+          .venv/bin/pip freeze > dependencies.txt
+      - name: Run paired official GSM8K scoring
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          common=(--model local-chat-completions --model_args model=qwen3-local,base_url=http://127.0.0.1:8080/v1/chat/completions,num_concurrent=1,tokenized_requests=False --tasks gsm8k --num_fewshot 0 --limit 40 --apply_chat_template --gen_kwargs temperature=0,max_gen_toks=1024 --log_samples)
+          OPENAI_API_KEY=local .venv/bin/lm_eval "${common[@]}" --output_path results/control 2>&1 | tee control.log
+          OPENAI_API_KEY=local .venv/bin/lm_eval "${common[@]}" --system_instruction 'Solve carefully. You may show reasoning. End with a separate line containing four hash signs, a space, and the final numeric answer.' --output_path results/reasoning 2>&1 | tee reasoning.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: delimiter-gsm8k-paired
+          path: |
+            results/
+            control.log
+            reasoning.log
+            server.log
+            dependencies.txt
+            model.sha256
