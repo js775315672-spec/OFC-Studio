@@ -24,6 +24,11 @@ jobs:
           'exit' | python research/ofc_console.py
           if ($LASTEXITCODE -ne 0) { throw "Console failed" }
       - shell: pwsh
+        run: |
+          cmd /c research\START_MODEL.cmd
+          if ($LASTEXITCODE -ne 2) { throw "Missing model arguments not rejected" }
+          exit 0
+      - shell: pwsh
         run: Compress-Archive -Path research -DestinationPath OFC-research-preview.zip
       - uses: actions/upload-artifact@v4
         with:
