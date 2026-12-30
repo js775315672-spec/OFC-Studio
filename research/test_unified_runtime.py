@@ -11,3 +11,6 @@ class Tests(unittest.TestCase):
         self.assertEqual(solve("variance",[1,2],mock({"plan":"unsupported"}))["status"],"unsupported")
     def test_invalid(self):
         with self.assertRaises(ValueError): solve("x",[1],mock({"plan":"unknown"}))
+
+    def test_decimal(self):
+        self.assertEqual(solve("sum",{"decimals":["0.1","0.2"]},mock({"tool":"sum"}))["answer"],"3/10")
