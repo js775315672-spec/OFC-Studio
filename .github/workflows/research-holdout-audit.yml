@@ -1,0 +1,24 @@
+name: Fresh planning holdout audit
+on:
+  push:
+    branches: [research/absorption]
+    paths: [.github/workflows/research-holdout-audit.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52681250938
+          name: plan-holdout
+          path: evidence
+      - run: |
+          python - <<'PY'
+          import json,pathlib
+          rows=json.loads(next(pathlib.Path("evidence").rglob("results.json")).read_text())
+          for r in rows: print(json.dumps(r,ensure_ascii=False))
+          PY
