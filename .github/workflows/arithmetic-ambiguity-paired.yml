@@ -1,0 +1,86 @@
+name: Arithmetic ambiguity paired comparison
+on:
+  push:
+    paths:
+      - '.github/workflows/arithmetic-ambiguity-paired.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: engine-cache
+        with:
+          path: upstream
+          key: llama-server-b5092-ubuntu24-x64-native-off-curl-off-v1
+      - name: Build upstream llama.cpp
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Verify engine
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = d3bd7193ba66c15963fd1c59448f22019a8caf6e
+          upstream/build/bin/llama-server --version
+      - uses: actions/cache@v4
+        with:
+          path: model.gguf
+          key: qwen3-4b-instruct-2507-q4km-ui-v1
+      - name: Download or verify official Qwen weights
+        run: |
+          set -euo pipefail
+          repo=unsloth/Qwen3-4B-Instruct-2507-GGUF
+          filename=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
+          revision=$(jq -er '.sha | select(test("^[0-9a-f]{40}$"))' model-metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          if ! printf '%s  model.gguf\n' "$expected" | sha256sum -c -; then
+            echo "MODEL_CACHE_MISS: downloading verified revision"
+            curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          else
+            echo "MODEL_CACHE_HIT: verified weights reused"
+          fi
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - name: Verify actual local inference
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          curl --fail http://127.0.0.1:8080/v1/models | jq -e '.data | any(.id == "qwen3-local")'
+          python3 - <<'PY'
+          import json, urllib.request
+          from experiments.tool_router_v2 import route
+          cases=[("총 168쪽을 12일에 같은 분량씩 읽으면 하루 몇 쪽?",14),("하루 168쪽씩 12일 읽으면 총 몇 쪽?",2016),("24개씩 포장하여 총 360개를 담으려면 상자가 몇 개 필요한가?",15),("24상자에 각각 360개를 담으면 총 몇 개?",8640),("총 420km를 7시간에 이동하면 평균 시속은?",60),("시속 420km로 7시간 이동하면 거리는?",2940)]
+          records=[]
+          for arm, (question, expected) in [(a,c) for i,c in enumerate(cases) for a in (('control','semantic') if i%2==0 else ('semantic','control'))]:
+              payload={"model":"qwen3-local","temperature":0,"max_tokens":128,"messages":[{"role":"system","content":"If answering requires arithmetic, including word problems, you MUST output exactly one tool command: ADD a b, SUB a b, MUL a b, or DIV a b. Before selecting a command, identify whether the question asks for a total, remainder, or amount per unit. A total from equal groups uses MUL; an amount per unit from a known total and number of groups uses DIV. Never calculate or explain arithmetic yourself. For questions not requiring arithmetic, answer directly."},{"role":"user","content":question}]}
+              if arm=='control': payload['messages'][0]['content']='If answering requires arithmetic, including word problems, you MUST output exactly one tool command: ADD a b, SUB a b, MUL a b, or DIV a b. Never calculate or explain arithmetic yourself. For questions not requiring arithmetic, answer directly.'
+              req=urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",json.dumps(payload).encode(),{"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=180) as response:
+                  raw=json.load(response)["choices"][0]["message"]["content"].strip()
+              routed=route(raw)
+              result=routed['value']
+              ok=(routed['kind']=='tool' and result==expected) if expected is not None else (routed['kind']=='direct' and ('Paris' in raw if 'France' in question else any(c in raw for c in ('아니','않','날씨','구름'))))
+              records.append({"arm":arm,"question":question,"raw":raw,"result":result,"passed":ok})
+          with open("routing.json","w") as f: json.dump(records,f,indent=2)
+          print(json.dumps(records))
+          print({a:sum(r["passed"] for r in records if r["arm"]==a) for a in ("control","semantic")})
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arithmetic-ambiguity-paired
+          path: |
+            server.log
+            routing.json
+            model.sha256
