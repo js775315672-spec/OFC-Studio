@@ -3,8 +3,8 @@ from test_csv_input import column
 from unified_runtime import solve
 from test_constrained_runtime import local_complete
 
-def analyze(root,name,key,question,complete=local_complete):
-    return solve(question,column(root,name,key),complete)
+def analyze(root,name,key,question,complete=local_complete,decimal=False):
+    return solve(question,column(root,name,key,decimal=decimal),complete)
 
 class Tests(unittest.TestCase):
     def test_analysis(self):
