@@ -1,0 +1,29 @@
+name: Registry failure audit
+on:
+  push:
+    branches: [research/absorption]
+    paths: [.github/workflows/research-registry-audit.yml]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52678602325
+          name: registry-live
+          path: evidence
+      - run: |
+          python - <<'PY'
+          import json,pathlib,statistics,collections
+          rows=json.loads(next(pathlib.Path("evidence").rglob("results.json")).read_text())
+          groups=collections.defaultdict(list)
+          for r in rows:
+              groups[r["expected_tool"]].append(r)
+              if not r["correct"]: print("FAILURE",json.dumps(r,ensure_ascii=False))
+          for k,g in groups.items(): print(k,sum(r["correct"] for r in g),len(g))
+          print("mean seconds",statistics.mean(r["seconds"] for r in rows))
+          PY
