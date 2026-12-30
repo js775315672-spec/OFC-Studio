@@ -1,0 +1,25 @@
+name: Research Windows compatibility
+on:
+  push:
+    branches: [research/absorption]
+    paths: [.github/workflows/research-windows.yml]
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s research -p 'test_*.py' -v
+      - shell: pwsh
+        run: |
+          '{"request":"invalid"}' | python research/ofc_cli.py
+          if ($LASTEXITCODE -ne 1) { throw "CLI error contract failed" }
+          exit 0
+      - shell: pwsh
+        run: Compress-Archive -Path research -DestinationPath OFC-research-preview.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OFC-research-preview
+          path: OFC-research-preview.zip
