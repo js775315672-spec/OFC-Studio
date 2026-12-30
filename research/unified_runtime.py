@@ -1,4 +1,5 @@
 import json
+from test_decimal_tools import execute as decimal_execute, parse_decimal
 from test_valid_plans import catalog
 from test_statistics_extension import extended
 from test_pipeline import execute_pipeline
@@ -8,6 +9,18 @@ from test_constrained_runtime import unique,local_complete
 def solve(question,data,complete=local_complete):
     if isinstance(data,str):
         return text_solve(question,data,complete)
+    if isinstance(data,dict) and set(data)=={"decimals"}:
+        values=data["decimals"]
+        if not isinstance(values,list): raise ValueError("expected decimal list")
+        for v in values: parse_decimal(v)
+        snapshot=list(values)
+        names=["sum","mean","minimum","maximum","unsupported"]
+        schema={"type":"object","properties":{"tool":{"type":"string","enum":names}},"required":["tool"],"additionalProperties":False}
+        payload={"model":"qwen3-local","messages":[{"role":"system","content":"Select exact decimal operation or unsupported: "+json.dumps(names)},{"role":"user","content":json.dumps({"request":question,"data":snapshot},ensure_ascii=False)+" /no_think"}],"temperature":0,"max_tokens":128,"response_format":{"type":"json_schema","json_schema":{"name":"selection","schema":schema}}}
+        obj=json.loads(complete(payload)["choices"][0]["message"]["content"].split("</think>")[-1],object_pairs_hook=unique)
+        if not isinstance(obj,dict) or set(obj)!={"tool"} or obj["tool"] not in names: raise ValueError("invalid decimal operation")
+        if obj["tool"]=="unsupported": return {"status":"unsupported","answer":None}
+        return {"status":"ok","tool":obj["tool"],"answer":decimal_execute(obj["tool"],snapshot)}
     if not isinstance(data,list) or any(type(x) is not int for x in data):
         raise ValueError("unsupported input")
     snapshot=list(data)
