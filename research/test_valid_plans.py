@@ -5,7 +5,7 @@ from test_constrained_runtime import unique,local_complete
 
 def catalog(registry):
     plans={t:[t] for t in registry.tools}
-    plans.update({"sort_unique_then_"+t:["sort_unique",t] for t in registry.tools if t!="sort_unique"})
+    plans.update({"sort_unique_then_"+t:["sort_unique",t] for t in registry.tools if t not in {"sort_unique","distinct","minimum","maximum","range"}})
     return plans
 
 def solve(question,values,registry,complete=local_complete):
@@ -22,6 +22,7 @@ class Tests(unittest.TestCase):
         r=extended()
         for p in catalog(r).values(): execute_pipeline(r,[1,2,2],p)
         self.assertNotIn("distinct_then_sum",catalog(r))
+        self.assertNotIn("sort_unique_then_distinct",catalog(r))
     def test_regression(self):
         for p,a in [("sort_unique_then_sum",7),("sort_unique_then_mean","7/2"),("mean","3")]:
             self.assertEqual(solve("x",[2,2,5],extended(),lambda _:{"choices":[{"message":{"content":json.dumps({"plan":p})}}]})["answer"],a)
