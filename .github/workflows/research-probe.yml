@@ -1,0 +1,22 @@
+name: Research runner probe
+on:
+  push:
+    branches: ['research/absorption']
+    paths: ['.github/workflows/research-probe.yml', 'research/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Runtime probe
+        run: |
+          python3 --version
+          python3 -c "import platform, shutil; print(platform.platform()); print(shutil.disk_usage('.'))"
+          git rev-parse HEAD
+      - name: Research tests
+        run: |
+          if [ -d research ]; then python3 -m unittest discover -s research -p 'test_*.py' -v; fi
