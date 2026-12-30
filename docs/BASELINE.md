@@ -207,3 +207,7 @@ Run 52653558653 completed successfully after changing the assertion to visible b
 
 ## Direct versus CodeAgent pilot
 Run 52653194137: direct strict 0/3, manually assessed semantic 2/3; agent strict 3/3. Direct seconds 25.3294,26.1158,2.3303; agent 121.6000,15.3287,136.2842. Mean 17.9252 vs 91.0710 seconds. Three familiar tasks, unequal total token budgets and possible prefix cache effects; no general superiority claim. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52653194137/artifacts/18200412241 . Frequency UI regression run 52653783011 succeeded with exact final answer 2,1,3 and Submit gate. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52653783011/artifacts/18201500124 .
+
+
+## Independent direct-agent pilot
+Run 52653461229: direct strict 1/3, manually assessed semantic 3/3; agent strict 3/3. Direct seconds 9.9590,59.0427,1.5980; agent 116.5527,13.1289,114.3679. Combined six-task strict direct 1/6 vs agent 6/6; semantic direct 5/6 vs agent 6/6. Combined means direct 20.7292s, agent 86.2104s. Small authored tasks, unequal total budgets and possible cache effects. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52653461229/artifacts/18200852945 .
