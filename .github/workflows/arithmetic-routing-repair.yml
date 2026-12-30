@@ -1,0 +1,86 @@
+name: Arithmetic routing repair
+on:
+  push:
+    paths:
+      - '.github/workflows/arithmetic-routing-repair.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: engine-cache
+        with:
+          path: upstream
+          key: llama-server-b5092-ubuntu24-x64-native-off-curl-off-v1
+      - name: Build upstream llama.cpp
+        if: steps.engine-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch b5092 https://github.com/ggml-org/llama.cpp.git upstream
+          git -C upstream rev-parse HEAD
+          cmake -S upstream -B upstream/build -DGGML_NATIVE=OFF -DLLAMA_CURL=OFF
+          cmake --build upstream/build --config Release -j 2 --target llama-server
+      - name: Verify engine
+        run: |
+          test "$(git -C upstream rev-parse HEAD)" = d3bd7193ba66c15963fd1c59448f22019a8caf6e
+          upstream/build/bin/llama-server --version
+      - uses: actions/cache@v4
+        with:
+          path: model.gguf
+          key: qwen3-4b-instruct-2507-q4km-ui-v1
+      - name: Download or verify official Qwen weights
+        run: |
+          set -euo pipefail
+          repo=unsloth/Qwen3-4B-Instruct-2507-GGUF
+          filename=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          curl --fail --location --retry 3 "https://huggingface.co/api/models/$repo?blobs=true" -o model-metadata.json
+          revision=$(jq -er '.sha | select(test("^[0-9a-f]{40}$"))' model-metadata.json)
+          expected=$(jq -er --arg f "$filename" '.siblings[] | select(.rfilename == $f) | .lfs.sha256 | select(test("^[0-9a-f]{64}$"))' model-metadata.json)
+          if ! printf '%s  model.gguf\n' "$expected" | sha256sum -c -; then
+            echo "MODEL_CACHE_MISS: downloading verified revision"
+            curl --fail --location --retry 3 -o model.gguf "https://huggingface.co/$repo/resolve/$revision/$filename"
+          else
+            echo "MODEL_CACHE_HIT: verified weights reused"
+          fi
+          test "$(head -c 4 model.gguf)" = GGUF
+          printf '%s  model.gguf\n' "$expected" | sha256sum -c -
+          sha256sum model.gguf | tee model.sha256
+      - name: Verify actual local inference
+        run: |
+          set -euo pipefail
+          upstream/build/bin/llama-server -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local > server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/health
+          curl --fail http://127.0.0.1:8080/v1/models | jq -e '.data | any(.id == "qwen3-local")'
+          python3 - <<'PY'
+          import json, urllib.request
+          from experiments.tool_router_v2 import route
+          cases=[("한 상자에 37개씩 들어 있는 물건을 28상자 구매하면 총 몇 개인가요?",1036),("잔액 8300원에서 4750원을 쓰면 얼마가 남나요?",3550),("학생 24명에게 사탕 360개를 똑같이 나누면 한 명당 몇 개인가요?",15),("오전 126명과 오후 239명이 방문했다면 총 방문객은?",365),("맑은 날 하늘은 무슨 색인가요?",None)]
+          cases += [("48명이 6대의 차량에 똑같이 나누어 타면 한 대당 몇 명인가요?",8),("어제 72개 오늘 93개를 판매했다면 합계는?",165),("물은 어떤 온도에서 얼까요?",None)]
+          records=[]
+          for question, expected in cases:
+              payload={"model":"qwen3-local","temperature":0,"max_tokens":128,"messages":[{"role":"system","content":"If answering requires arithmetic, including word problems, you MUST output exactly one tool command: ADD a b, SUB a b, MUL a b, or DIV a b. Never calculate or explain arithmetic yourself. For questions not requiring arithmetic, answer directly."},{"role":"user","content":question}]}
+              req=urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",json.dumps(payload).encode(),{"Content-Type":"application/json"})
+              with urllib.request.urlopen(req,timeout=180) as response:
+                  raw=json.load(response)["choices"][0]["message"]["content"].strip()
+              routed=route(raw)
+              result=routed['value']
+              ok=(routed['kind']=='tool' and result==expected) if expected is not None else (routed['kind']=='direct' and (any(c in raw for c in ('파란','파랑','푸른','청색')) if '하늘' in question else '0' in raw))
+              records.append({"question":question,"raw":raw,"result":result,"passed":ok})
+          with open("routing.json","w") as f: json.dump(records,f,indent=2)
+          print(json.dumps(records))
+          assert all(r["passed"] for r in records)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arithmetic-routing-repair
+          path: |
+            server.log
+            routing.json
+            model.sha256
