@@ -203,3 +203,7 @@ Run 52597275036: agent log exact answer apple,banana,pear,plum, 125.03s; standal
 
 ## Rendered text UI recovery
 Run 52653558653 completed successfully after changing the assertion to visible body inner text with the final-answer prefix. Exact result apple,banana,pear,plum and enabled Submit gate passed. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52653558653/artifacts/18199444151 . This is a UI verification repair, not a model intelligence improvement.
+
+
+## Direct versus CodeAgent pilot
+Run 52653194137: direct strict 0/3, manually assessed semantic 2/3; agent strict 3/3. Direct seconds 25.3294,26.1158,2.3303; agent 121.6000,15.3287,136.2842. Mean 17.9252 vs 91.0710 seconds. Three familiar tasks, unequal total token budgets and possible prefix cache effects; no general superiority claim. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52653194137/artifacts/18200412241 . Frequency UI regression run 52653783011 succeeded with exact final answer 2,1,3 and Submit gate. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52653783011/artifacts/18201500124 .
