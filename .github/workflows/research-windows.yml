@@ -18,6 +18,12 @@ jobs:
           if ($LASTEXITCODE -ne 1) { throw "CLI error contract failed" }
           exit 0
       - shell: pwsh
+        run: |
+          python research/ofc_workspace_cli.py --help
+          if ($LASTEXITCODE -ne 0) { throw "Workspace CLI failed" }
+          'exit' | python research/ofc_console.py
+          if ($LASTEXITCODE -ne 0) { throw "Console failed" }
+      - shell: pwsh
         run: Compress-Archive -Path research -DestinationPath OFC-research-preview.zip
       - uses: actions/upload-artifact@v4
         with:
