@@ -120,6 +120,12 @@ jobs:
           Invoke-WebRequest 'https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/resolve/main/LICENSE' -OutFile preview/LICENSE-Qwen.txt
           @('@echo off','cd /d "%~dp0"','py -3.11 -m venv .venv','if errorlevel 1 exit /b 1','.venv\Scripts\python.exe -m pip install --no-index --find-links wheelhouse -r dependencies.txt','if errorlevel 1 exit /b 1','.venv\Scripts\python.exe -m pip check','if errorlevel 1 exit /b 1') | Set-Content preview/INSTALL_OFC.cmd -Encoding ascii
           @('@echo off','cd /d "%~dp0"','for /r engine %%F in (llama-server.exe) do if exist "%%F" (','  "%%F" -m model.gguf -ngl 0 -t 2 -c 8192 --host 127.0.0.1 --port 8080 --alias qwen3-local','  exit /b',' )','exit /b 1') | Set-Content preview/START_OFC.cmd -Encoding ascii
+          @'
+          from smolagents import CodeAgent, OpenAIServerModel, GradioUI
+          model = OpenAIServerModel(model_id="qwen3-local", api_base="http://127.0.0.1:8080/v1", api_key="local", temperature=0, max_tokens=1024)
+          GradioUI(CodeAgent(tools=[], model=model, max_steps=3)).launch(share=False, server_name="127.0.0.1", server_port=7860)
+          '@ | Set-Content preview/agent_ui.py -Encoding utf8
+          @('@echo off','cd /d "%~dp0"','if not exist .venv\Scripts\python.exe exit /b 1','.venv\Scripts\python.exe agent_ui.py') | Set-Content preview/START_AGENT_UI.cmd -Encoding ascii
           $root = (Resolve-Path preview).Path
           Get-ChildItem preview -Recurse -File | Get-FileHash -Algorithm SHA256 | Select-Object Hash,@{Name='Path';Expression={[IO.Path]::GetRelativePath($root,$_.Path)}} | Export-Csv preview-manifest.csv -NoTypeInformation
           Copy-Item preview-manifest.csv preview
