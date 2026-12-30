@@ -223,3 +223,7 @@ Run 52654566128: direct strict 1/3 semantic 3/3; format strict and semantic 2/3.
 
 ## Reasoning-preserving delimiter paired trials
 Runs 52654889157 and 52655094119: direct exact 1/6 semantic 5/6; delimiter exact and semantic 6/6. Direct seconds 25.1030,25.7838,2.3069,4.8764,27.4601,1.0631; delimiter 27.3904,26.3331,19.1538,6.1159,29.3273,7.3447. Candidate eligible for larger evaluation, not general default promotion: six authored tasks reused from earlier trials, different run environments versus CodeAgent. Evidence https://github.com/js775315672-spec/OFC-Studio/actions/runs/52655094119/artifacts/18200492758 .
+
+## Paired GSM8K delimiter evaluation (40 items per arm)
+Run https://github.com/js775315672-spec/OFC-Studio/actions/runs/52659859326 completed successfully. Official lm_eval scoring: control flexible 32/40, strict 0/40; delimiter flexible 35/40, strict 6/40. Observed flexible gain 7.5 percentage points. Fixed arm order, possible sample overlap and cache effects; no claim of statistical significance or general intelligence gain. Keep candidate experimental pending independent held-out evaluation. Evidence: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52659859326/artifacts/18207217942.
+Windows launcher/UI smoke build completed: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52660782555 ; relocated CLI returned 34113. Package artifact: https://github.com/js775315672-spec/OFC-Studio/actions/runs/52660782555/artifacts/18203188496. Physical PC, Galaxy and actual packaged browser chat remain unverified.
