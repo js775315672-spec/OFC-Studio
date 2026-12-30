@@ -8,7 +8,8 @@ def solve(root,name,question,complete=local_complete):
     plans={}
     for g in cols:
         # Numeric categories are permitted only when explicitly identified.
-        explicit=bool(re.search(r"(?<!\w)"+re.escape(g)+r"(?!\w)",question,re.IGNORECASE))
+        escaped=re.escape(g)
+        explicit=bool(re.search(r"\b(?:by|per|each)\s+"+escaped+r"(?!\w)|(?<!\w)"+escaped+r"\s*별",question,re.IGNORECASE))
         if cols[g]!="text" and not explicit: continue
         for v in cols:
             if g==v: continue
@@ -35,5 +36,5 @@ class Tests(unittest.TestCase):
     def test_numeric_group(self):
         with tempfile.TemporaryDirectory() as d:
             pathlib.Path(d,"a.csv").write_text("year,speed\n2025,0.1\n2025,0.2\n",encoding="utf-8")
-            result=solve(d,"a.csv","average by year",lambda _:{"choices":[{"message":{"content":"{\"plan\":\"1\"}"}}]})
+            result=solve(d,"a.csv","average speed by year",lambda _:{"choices":[{"message":{"content":"{\"plan\":\"1\"}"}}]})
             self.assertEqual(result["answer"],{"2025":"3/20"})
